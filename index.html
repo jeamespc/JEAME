@@ -2499,7 +2499,9 @@
     .pf-pages{
       display:flex;flex-direction:column;gap:6px;padding:0;margin:0;
     }
-    .pf-page{aspect-ratio:16/9;background:#ececE6;}
+    .pf-page{aspect-ratio:16/9;background:#ececE6;position:relative;}
+    .pf-links a{position:absolute;display:block;cursor:pointer;transition:background .15s ease;}
+    .pf-links a:hover,.pf-links a:focus-visible{background:rgba(172,43,48,.14);outline:none;}
     .pf-page canvas{display:block;width:100%;height:auto;}
     .pf-fallback{display:block;padding:40px 8vw;font-size:14px;font-weight:700;color:var(--black);}
     @media (max-width:640px){
@@ -4728,6 +4730,49 @@
       document.head.appendChild(sc);
     });
   }
+  // The PDF's own links (the project tiles and the project names along the bottom of each page)
+  // are laid over the drawn page as clickable areas, positioned in % so they scale with it.
+  async function pfLinks(page){
+    const base = page.getViewport({scale:1});
+    const out = [];
+    (await page.getAnnotations({intent:'display'})).forEach(a => {
+      const url = a.url || a.unsafeUrl || '';
+      if(a.subtype !== 'Link' || !a.rect || !(url || a.dest)) return;
+      const [x1, y1, x2, y2] = base.convertToViewportRectangle(a.rect);
+      out.push({
+        url, dest: a.dest || null,
+        l: Math.min(x1, x2) / base.width * 100, t: Math.min(y1, y2) / base.height * 100,
+        w: Math.abs(x2 - x1) / base.width * 100, h: Math.abs(y2 - y1) / base.height * 100
+      });
+    });
+    return out;
+  }
+  async function pfGoto(dest){
+    try{
+      const d = typeof dest === 'string' ? await PF.doc.getDestination(dest) : dest;
+      if(!d) return;
+      const idx = (d[0] && typeof d[0] === 'object') ? await PF.doc.getPageIndex(d[0]) : d[0];
+      const target = PF.boxes[idx];
+      if(target) target.scrollIntoView({behavior:'smooth', block:'start'});
+    }catch(e){ /* a link that can't be resolved just does nothing */ }
+  }
+  function pfLayer(links){
+    const layer = document.createElement('div');
+    layer.className = 'pf-links';
+    links.forEach(k => {
+      const a = document.createElement('a');
+      a.style.cssText = 'left:' + k.l + '%;top:' + k.t + '%;width:' + k.w + '%;height:' + k.h + '%';
+      if(k.url && /^(https?:|mailto:)/i.test(k.url)){
+        a.href = k.url; a.target = '_blank'; a.rel = 'noopener';
+      } else if(k.dest){
+        a.setAttribute('role', 'link'); a.tabIndex = 0;
+        a.addEventListener('click', () => pfGoto(k.dest));
+        a.addEventListener('keydown', e => { if(e.key === 'Enter') pfGoto(k.dest); });
+      } else return;
+      layer.appendChild(a);
+    });
+    return layer;
+  }
   async function pfRender(box){
     const w = box.clientWidth;
     if(!w || !PF.doc) return;
@@ -4742,7 +4787,8 @@
       canvas.width = Math.round(vp.width);
       canvas.height = Math.round(vp.height);
       await page.render({canvasContext: canvas.getContext('2d'), viewport: vp}).promise;
-      if(box._busy === px && box._vis){ box.replaceChildren(canvas); box._key = px; }
+      if(!box._links) box._links = await pfLinks(page).catch(() => []);
+      if(box._busy === px && box._vis){ box.replaceChildren(canvas, pfLayer(box._links)); box._key = px; }
     }catch(e){ /* a page that fails to draw stays as its grey placeholder */ }
     box._busy = 0;
     hideLoading(pfView());
