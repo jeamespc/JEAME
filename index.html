@@ -2477,6 +2477,31 @@
     @media (max-width:900px){ .cv-grid-2{grid-template-columns:1fr;gap:36px;} }
     @media (max-width:640px){ .cv-title-row{padding-left:6vw;padding-right:6vw;} }
 
+    /* CV / Portfolio switch at the top of the shared overlay */
+    .cv-switch{
+      display:flex;gap:0;padding:0 8vw;border-bottom:1px solid #1c1c1c;background:var(--paper);
+    }
+    .cv-switch a{
+      font-family:'Arial Black','Arial',sans-serif;font-weight:900;font-size:13px;letter-spacing:0.04em;
+      text-transform:uppercase;text-decoration:none;color:#999;
+      padding:18px 26px 16px 0;margin-right:10px;border-bottom:3px solid transparent;margin-bottom:-1px;
+      transition:color .2s ease, border-color .2s ease;
+    }
+    .cv-switch a:hover{color:var(--black);}
+    .cv-switch a.active{color:var(--black);border-bottom-color:var(--red);}
+    #cv-overlay.show-portfolio #cvView{display:none;}
+    #pfView{display:none;}
+    #cv-overlay.show-portfolio #pfView{display:block;}
+    .pf-pages{
+      display:flex;flex-direction:column;gap:6px;padding:0;margin:0;
+    }
+    .pf-page{aspect-ratio:16/9;background:#ececE6;}
+    .pf-page canvas{display:block;width:100%;height:auto;}
+    .pf-fallback{display:block;padding:40px 8vw;font-size:14px;font-weight:700;color:var(--black);}
+    @media (max-width:640px){
+      .cv-switch{padding:0 6vw;}
+    }
+
     .po-section-grid.has-booklet{
       grid-template-columns:var(--po-cols, minmax(0,1.4fr) 260px minmax(220px,320px));
       gap:40px;
@@ -2532,7 +2557,7 @@
         </g>
       </a>
       <!-- black square -->
-      <a href="#cv" aria-label="CV" class="nav-trigger">
+      <a href="#cv" aria-label="CV and Portfolio" class="nav-trigger">
         <g class="shape pop" tabindex="0" style="--shape-color:#1d1d1b;" data-label="lbl-graphic">
           <rect class="fill" data-shape="square" x="168.27" y=".27" width="139.64" height="139.64" style="animation-delay:160ms;"/>
           <rect class="screen-texture" x="168.27" y=".27" width="139.64" height="139.64" style="animation-delay:160ms;"/>
@@ -2572,7 +2597,7 @@
     </svg>
     <div class="label" id="lbl-art">About</div>
     <div class="label" id="lbl-product">Product Design</div>
-    <div class="label" id="lbl-graphic">CV</div>
+    <div class="label" id="lbl-graphic">CV &amp; Portfolio</div>
     <div class="label" id="lbl-interior">Interior Design</div>
     <div class="label" id="lbl-writing">Stories</div>
     <div class="label" id="lbl-urban">Urban &amp; Spatial Design</div>
@@ -3678,6 +3703,12 @@
     <a class="po-back" id="cvBackLink" href="#">&larr; Back to Portfolio</a>
   </div>
 
+  <nav class="cv-switch" aria-label="CV or Portfolio">
+    <a href="#cv" id="cvTabCv" class="active">CV</a>
+    <a href="#portfolio" id="cvTabPf">Portfolio</a>
+  </nav>
+
+  <div id="cvView">
   <div class="cv-title-row">
     <h1>Cem Izgi</h1>
     <div class="cv-subtitle">Spatial Designer, 22</div>
@@ -3818,6 +3849,11 @@
       </div>
     </section>
 
+  </div>
+  </div>
+
+  <div id="pfView">
+    <div class="pf-pages" id="pfPages"></div>
   </div>
 
   <footer class="po-footer">
@@ -4650,14 +4686,95 @@
   // ---- CV overlay: shows whenever the hash is #cv, same pattern as the project overlay. ----
   function syncCvOverlay(){
     const overlay = document.getElementById('cv-overlay');
-    if(location.hash === '#cv'){
+    if(location.hash === '#cv' || location.hash === '#portfolio'){
+      const pf = location.hash === '#portfolio';
+      const wasShown = overlay.classList.contains('show');
+      const wasPf = overlay.classList.contains('show-portfolio');
       overlay.classList.add('show');
+      overlay.classList.toggle('show-portfolio', pf);
+      document.getElementById('cvTabCv').classList.toggle('active', !pf);
+      document.getElementById('cvTabPf').classList.toggle('active', pf);
+      if(pf) pfStart();
       document.body.classList.add('unlocked');
-      overlay.scrollTop = 0;
-      window.scrollTo(0,0);
+      if(!wasShown || wasPf !== pf){
+        overlay.scrollTop = 0;
+        window.scrollTo(0,0);
+      }
     } else {
       overlay.classList.remove('show');
     }
+  }
+
+  // ---- Portfolio view: the PDF itself is drawn page by page (pdf.js, self-hosted in lib/pdfjs),
+  // so what visitors see is exactly the PDF at the screen's own sharpness - no re-encoded copies.
+  // Only pages near the viewport hold a canvas, so phones don't run out of memory. ----
+  const PF = {url:'qr/Cem_Izgi_Portfolio.pdf', started:false, startHeld:false, doc:null, boxes:[]};
+  const pfView = () => document.getElementById('pfView');
+  function pfLoadLib(){
+    return new Promise((res, rej) => {
+      if(window.pdfjsLib) return res();
+      const sc = document.createElement('script');
+      sc.src = 'lib/pdfjs/pdf.min.js';
+      sc.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdfjs/pdf.worker.min.js'; res(); };
+      sc.onerror = rej;
+      document.head.appendChild(sc);
+    });
+  }
+  async function pfRender(box){
+    const w = box.clientWidth;
+    if(!w || !PF.doc) return;
+    const px = Math.min(Math.round(w * Math.min(window.devicePixelRatio || 1, 2)), 3200);
+    if(box._key === px || box._busy === px) return;
+    box._busy = px;
+    showLoading(pfView());
+    try{
+      const page = await PF.doc.getPage(+box.dataset.n);
+      const vp = page.getViewport({scale: px / page.getViewport({scale:1}).width});
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(vp.width);
+      canvas.height = Math.round(vp.height);
+      await page.render({canvasContext: canvas.getContext('2d'), viewport: vp}).promise;
+      if(box._busy === px && box._vis){ box.replaceChildren(canvas); box._key = px; }
+    }catch(e){ /* a page that fails to draw stays as its grey placeholder */ }
+    box._busy = 0;
+    hideLoading(pfView());
+    if(PF.startHeld){ PF.startHeld = false; hideLoading(pfView()); }
+  }
+  function pfStart(){
+    if(PF.started) return;
+    PF.started = true;
+    PF.startHeld = true;
+    showLoading(pfView());
+    const wrap = document.getElementById('pfPages');
+    pfLoadLib()
+      .then(() => pdfjsLib.getDocument({url: PF.url, disableAutoFetch: true}).promise)
+      .then(doc => {
+        PF.doc = doc;
+        const io = new IntersectionObserver(entries => entries.forEach(en => {
+          const box = en.target;
+          box._vis = en.isIntersecting;
+          if(en.isIntersecting) pfRender(box);
+          else { box.replaceChildren(); box._key = 0; }
+        }), {root: document.getElementById('cv-overlay'), rootMargin: '1600px 0px'});
+        for(let n = 1; n <= doc.numPages; n++){
+          const box = document.createElement('div');
+          box.className = 'pf-page';
+          box.dataset.n = n;
+          wrap.appendChild(box);
+          PF.boxes.push(box);
+          io.observe(box);
+        }
+        let t;
+        window.addEventListener('resize', () => {
+          clearTimeout(t);
+          t = setTimeout(() => PF.boxes.forEach(b => { if(b._vis) pfRender(b); }), 250);
+        });
+      })
+      .catch(() => {
+        PF.started = false;
+        if(PF.startHeld){ PF.startHeld = false; hideLoading(pfView()); }
+        wrap.innerHTML = '<a class="pf-fallback" href="' + PF.url + '" target="_blank" rel="noopener">Open the portfolio PDF</a>';
+      });
   }
 
   document.getElementById('cvBackLink').addEventListener('click', function(e){
