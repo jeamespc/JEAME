@@ -2479,16 +2479,20 @@
 
     /* CV / Portfolio switch at the top of the shared overlay */
     .cv-switch{
-      display:flex;gap:0;padding:0 8vw;border-bottom:1px solid #1c1c1c;background:var(--paper);
+      display:flex;justify-content:center;padding:16px 8vw;border-bottom:1px solid #1c1c1c;background:var(--paper);
     }
-    .cv-switch a{
-      font-family:'Arial Black','Arial',sans-serif;font-weight:900;font-size:13px;letter-spacing:0.04em;
-      text-transform:uppercase;text-decoration:none;color:#999;
-      padding:18px 26px 16px 0;margin-right:10px;border-bottom:3px solid transparent;margin-bottom:-1px;
-      transition:color .2s ease, border-color .2s ease;
+    .cv-seg{
+      display:inline-flex;border:1.5px solid var(--black);border-radius:999px;padding:3px;gap:3px;background:var(--paper);
     }
-    .cv-switch a:hover{color:var(--black);}
-    .cv-switch a.active{color:var(--black);border-bottom-color:var(--red);}
+    .cv-seg a{
+      font-family:'Arial Black','Arial',sans-serif;font-weight:900;font-size:12px;letter-spacing:0.08em;
+      text-transform:uppercase;text-decoration:none;color:var(--black);text-align:center;
+      min-width:116px;padding:10px 26px;border-radius:999px;
+      transition:background .25s ease,color .25s ease;
+    }
+    .cv-seg a:hover{background:rgba(0,0,0,.07);}
+    .cv-seg a.active{background:var(--black);color:var(--paper);}
+    .cv-seg a:focus-visible{outline:2px solid var(--red);outline-offset:2px;}
     #cv-overlay.show-portfolio #cvView{display:none;}
     #pfView{display:none;}
     #cv-overlay.show-portfolio #pfView{display:block;}
@@ -2499,7 +2503,9 @@
     .pf-page canvas{display:block;width:100%;height:auto;}
     .pf-fallback{display:block;padding:40px 8vw;font-size:14px;font-weight:700;color:var(--black);}
     @media (max-width:640px){
-      .cv-switch{padding:0 6vw;}
+      .cv-switch{padding:12px 6vw;}
+      .cv-seg a{min-width:0;flex:1;padding:10px 16px;}
+      .cv-seg{width:100%;max-width:340px;}
     }
 
     .po-section-grid.has-booklet{
@@ -3704,8 +3710,10 @@
   </div>
 
   <nav class="cv-switch" aria-label="CV or Portfolio">
-    <a href="#cv" id="cvTabCv" class="active">CV</a>
-    <a href="#portfolio" id="cvTabPf">Portfolio</a>
+    <div class="cv-seg">
+      <a href="#cv" id="cvTabCv" class="active">CV</a>
+      <a href="#portfolio" id="cvTabPf">Portfolio</a>
+    </div>
   </nav>
 
   <div id="cvView">
