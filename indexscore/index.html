@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>JEAME Index</title>
+<meta name="description" content="Score how well a home or café looks after the people in it: light, quiet, privacy, flexibility and connection. Prototype for testing.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FAFAF7">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="JEAME Index">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
+<link rel="stylesheet" href="app.css?v=20261214c">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div id="app">
+  <header class="topbar" id="topbar"></header>
+  <main class="view" id="main" tabindex="-1"></main>
+</div>
+<div class="bottombar hidden" id="bottombar"><div class="inner" id="bottominner"></div></div>
+<div class="scrim hidden" id="scrim"></div>
+<section class="sheet hidden" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></section>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="padding:24px">The JEAME Index needs JavaScript to run.</p></noscript>
+<script src="engine.js?v=20261214c"></script>
+<script src="sensors.js?v=20261214c"></script>
+<script src="app.js?v=20261214c"></script>
+</body>
+</html>
