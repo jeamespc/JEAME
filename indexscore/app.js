@@ -3,8 +3,8 @@
    pilot form); phone sensors and open data live in sensors.js. Everything is saved on this phone only. */
 (function () {
   'use strict';
-  const E = window.JEAMEEngine, SN = window.JEAMESensors;
-  const APP_VERSION = '0.1.0';
+  const E = window.JEAMEEngine, SN = window.JEAMESensors, CP = window.JEAMECapture;
+  const APP_VERSION = '0.2.0';
   const STORE = 'jeameIndexApp_v1', SETTINGS = 'jeameIndexApp_settings_v1';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -70,10 +70,15 @@
     home: ic('<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'),
     room: ic('<rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 14h7v7M14 3v6"/><path d="M15 15h3v3"/>'),
     cafe: ic('<path d="M4 9h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 2c-1 1.3 1 2.2 0 4M12 2c-1 1.3 1 2.2 0 4"/>'),
+    video: ic('<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/>'),
+    camera: ic('<path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/>'),
+    cube: ic('<path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/>'),
+    spark: ic('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>'),
+    image: ic('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>'),
   };
   // one icon per pillar, and one per step
   const PIC = { light: IC.sun, quiet: IC.sound, privacy: IC.door, flex: IC.move, conn: IC.tree };
-  const SIC = { who: IC.users, room: IC.ruler, windows: IC.window, outside: IC.eye, light: IC.sun, quiet: IC.sound, privacy: IC.door, space: IC.move, conn: IC.tree };
+  const SIC = { capture: IC.video, who: IC.users, room: IC.ruler, windows: IC.window, outside: IC.eye, light: IC.sun, quiet: IC.sound, privacy: IC.door, space: IC.move, conn: IC.tree };
   const COST = { 'Free': 'Free', 'Under €50': '< €50', 'Under €500': '< €500', 'A project': 'Project' };
   const LOGO = `<svg viewBox="0 0 51.52 43.71" aria-hidden="true"><path fill="#283583" fill-rule="evenodd" d="M21.83,34.58c-7.01,0-12.7-5.69-12.7-12.7s5.69-12.7,12.7-12.7,12.7,5.69,12.7,12.7-5.69,12.7-12.7,12.7M0,43.71h43.67V0H0v43.71Z"/><rect fill="#283583" x="45.78" width="5.74" height="43.71"/></svg>`;
 
@@ -120,6 +125,7 @@
   // ---------- Steps ----------
   const STEPS = {
     home: [
+      { id: 'capture', title: 'Capture', k: 'ink' },
       { id: 'who', title: 'Who lives here', k: 'ink' },
       { id: 'room', title: 'Main room', k: 'light' },
       { id: 'windows', title: 'Windows', k: 'light' },
@@ -131,6 +137,7 @@
       { id: 'conn', title: 'Connection', k: 'conn' },
     ],
     cafe: [
+      { id: 'capture', title: 'Capture', k: 'ink' },
       { id: 'room', title: 'Seating room', k: 'light' },
       { id: 'windows', title: 'Windows', k: 'light' },
       { id: 'outside', title: 'Outside', k: 'light' },
@@ -211,7 +218,7 @@
     $('#main').innerHTML = `
       <section class="intro">
         <h1 class="h1">How well does your space look after you?</h1>
-        <ol class="howrow" aria-label="How it works"><li>${IC.mic}<span>Measure</span></li><li>${IC.hand}<span>Answer</span></li><li>${IC.chart}<span>Score</span></li></ol>
+        <ol class="howrow" aria-label="How it works"><li>${IC.video}<span>Film</span></li><li>${IC.hand}<span>Check</span></li><li>${IC.chart}<span>Score</span></li></ol>
         <div class="pillar-key" aria-label="The five pillars">${key}</div>
         <button class="btn primary block" type="button" data-act="new">${IC.plus}Score a space</button>
       </section>
@@ -278,11 +285,16 @@
     CF1: [IC.chair, 'Counter, 2-seat, group, lounge, outdoor'], CF3: [IC.info, 'Chair, socket, Wi-Fi'], CF4: [IC.info, 'Enter, sit, toilet'], CF5: [IC.clock, 'Morning, lunch, evening'],
   };
   const qLabel = (code, text) => SHORT[code] || text;
+  // where an answer came from, shown as a small tag next to the question
+  const SRC = { map: [IC.map, 'Map'], video: [IC.video, 'Video'], photo: [IC.camera, 'Photo'], claude: [IC.spark, 'Claude'], scan: [IC.cube, 'Scan'] };
+  const srcTag = src => SRC[src] ? `<span class="tag ${src}">${SRC[src][0]}${SRC[src][1]}</span>` : '';
   function question(code, o = {}) {
     const P = prof(cur), all = [].concat(...PK.map(k => E.Q[P][k]));
     const def = all.find(q => q[0] === code); if (!def) return '';
     const [, text, opts] = def, v = cur.answers[code], h = HELP[code];
-    const mapTag = cur.meta.mapFilled && cur.meta.mapFilled[code] != null && String(cur.meta.mapFilled[code]) === String(v) ? `<span class="tag map">${IC.map}Map</span>` : '';
+    const fl = cur.meta.filled && cur.meta.filled[code];
+    const mapTag = fl && String(fl.v) === String(v) ? srcTag(fl.src)
+      : cur.meta.mapFilled && cur.meta.mapFilled[code] != null && String(cur.meta.mapFilled[code]) === String(v) ? srcTag('map') : '';
     return `<div class="q${o.check ? ' check' : ''}"><div class="qt"><span id="qt-${code}">${esc(qLabel(code, text))}</span>${mapTag}</div>${h ? `<div class="qhelp">${h[0]}${h[1]}</div>` : ''}<div class="chips" role="group" aria-labelledby="qt-${code}">${opts.map(([label, pts], j) =>
       `<button type="button" class="chip" data-set="answers.${code}" data-val="${pts}" aria-pressed="${v !== undefined && String(v) === String(pts)}">${esc((OPTS[code] || [])[j] || label)}</button>`).join('')}</div></div>`;
   }
@@ -313,6 +325,7 @@
       (next ? `<button class="btn primary" type="button" data-act="next" aria-label="Next: ${next.title}"><span class="nx"><small>Next</small>${next.title}</span>${IC.next}</button>` : `<button class="btn blue" type="button" data-act="result">${IC.chart}See the score</button>`));
     $$('input[data-bind]').forEach(inp => { if (inp.value.trim()) checkRange(inp.dataset.bind, inp.value.trim()); });   // coming back shows what still needs fixing
     live();
+    if (stepId === 'capture') fillCapture();
   }
   function rerenderStep() { const y = window.scrollY; renderStep(curStep); window.scrollTo(0, y); }
 
@@ -697,6 +710,10 @@
         <div class="row between"><span class="ih">${IC.mic}Offset <b class="tnum">${nf(settings.micOffset, 0)} dB</b></span><span class="tag ${settings.micCalibrated ? 'done' : 'warn'}">${settings.micCalibrated ? IC.check + 'Calibrated' : 'Not calibrated'}</span></div>
         ${tip(IC.sound, 'Match a sound meter once. Phones differ by a few dB.')}
         <button class="btn quiet block" type="button" data-act="calibrate" style="margin-top:4px">${IC.mic}Calibrate</button></div>
+      <h2 class="h2">Claude analysis</h2>
+      <div class="panel">
+        ${tips([[IC.spark, 'Optional. Suggests answers from your pictures.'], [IC.lock, 'Pictures are sent only when you tap Send']])}
+        <div class="field" style="margin-top:8px"><label for="setCode">Access code</label><div class="inwrap"><input id="setCode" type="password" autocomplete="off" value="${esc(settings.visionCode || '')}" placeholder="not set"></div></div></div>
       <h2 class="h2">Engine check</h2>
       <div class="panel">
         ${st.ok ? ln(`Passed: <b>${st.score.total}, ${esc(st.score.band)}</b> <span class="muted">(should be 54, Fair)</span>`, true) : ln('Failed: ' + esc(st.errors.join('; ')), false)}
@@ -823,6 +840,380 @@
       else { a.QN1 = v; a.NMODE = nightLen; if (nightLen === 'full') a.QN2 = String(meter.peaks); else delete a.QN2; cur.meta.sound.night = rec; }
       touch(); closeSheet(); rerenderStep(); toast('Reading saved.');
     });
+  }
+
+  // ---------- Capture: guided videos, photos, LiDAR scan, suggestions ----------
+  // Pictures stay in this browser (IndexedDB). They leave the phone only through "Analyse with Claude", after a yes.
+  const VISION_URL = 'https://dezilpkavkwcmidxlxhy.supabase.co/functions/v1/index-vision';
+  const qDef = (code, s = cur) => [].concat(...PK.map(k => E.Q[prof(s)][k])).find(q => q[0] === code);
+  function optLabel(code, pts) {
+    const d = qDef(code); if (!d || !Array.isArray(d[2])) return String(pts);
+    const j = d[2].findIndex(o => String(o[1]) === String(pts));
+    return j < 0 ? String(pts) : ((OPTS[code] || [])[j] || d[2][j][0]);
+  }
+  const ago = t => { const d = new Date(t); return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }); };
+
+  BUILD.capture = function () {
+    const m = cur.meta.capture || {}, P = prof(cur), sc = cur.meta.scan;
+    const vid = (kind, icon, title, sub, k) => {
+      const c = m[kind];
+      return toolBtn('cap-' + kind, icon, title, c ? `${c.frames} frames · ${ago(c.at)}` : sub, c ? IC.check : '', k);
+    };
+    return `${tips([[IC.video, 'Film it, add photos'], [IC.hand, 'Check what it found'], [IC.lock, 'Pictures stay on this phone']])}
+      <h2 class="h2">Videos</h2>
+      ${vid('midday', IC.sun, 'Midday video', P === 'cafe' ? 'Around noon, busy time · 1 min' : 'Around noon · 1 min, guided', 'light')}
+      ${vid('night', IC.moon, 'Night video', P === 'cafe' ? 'After dark, evening lights' : 'After dark · lights, then dark', 'quiet')}
+      <label class="linkbtn ih" for="vidFile">${IC.video}<span>Use a video from the phone</span></label><input id="vidFile" type="file" accept="video/*" class="sr">
+      <h2 class="h2">Photos</h2>
+      <div class="thumbs" id="thumbs" aria-live="polite"></div>
+      <label class="btn quiet block" for="photoFile">${IC.camera}Add photos</label><input id="photoFile" type="file" accept="image/*" multiple class="sr">
+      ${tips([[IC.eye, P === 'cafe' ? 'Seating, windows, entrance, outside' : 'Room, windows, view, storage'], [IC.x, 'No faces or screens']])}
+      <h2 class="h2">LiDAR scan</h2>
+      <label class="tool" for="scanFile" style="--k:var(--ink)"><span class="ic">${IC.cube}</span><span class="tx"><b>${sc ? `${nf(sc.area)} m² · ${nf(sc.height)} m high` : 'Import a scan'}</b><span>${sc ? esc(sc.file) : 'OBJ, PLY or GLB'}</span></span>${sc ? `<span class="res">${IC.check}</span>` : ''}</label>
+      <input id="scanFile" type="file" accept=".obj,.ply,.glb" class="sr">
+      <details class="how"><summary>${IC.help}How to scan</summary>
+        ${tips([[IC.camera, 'iPhone or iPad Pro with LiDAR'], [IC.cube, 'A scan app, e.g. 3D Scanner App or Polycam'], [IC.ruler, 'Walls, floor and ceiling, one room'], [IC.down, 'Export OBJ, PLY or GLB, then import it here']])}</details>
+      <h2 class="h2">Suggestions</h2>
+      <div id="sugg" aria-live="polite"></div>
+      <div class="panel claude">
+        ${toolBtn('claude', IC.spark, cur.meta.claudeAt ? 'Analyse again' : 'Analyse with Claude', cur.meta.claudeAt ? `Last: ${ago(cur.meta.claudeAt)}` : 'Optional · sends the pictures', '', 'ink')}
+        ${(cur.meta.claudeNotes || []).length ? tips(cur.meta.claudeNotes.map(n => [IC.info, esc(n)])) : ''}
+      </div>`;
+  };
+
+  // thumbnails and suggestions are filled in after the step is drawn (pictures load from IndexedDB)
+  const objUrls = [];
+  async function fillCapture() {
+    const box = $('#thumbs'); if (!box) return;
+    objUrls.splice(0).forEach(u => URL.revokeObjectURL(u));
+    let list = [];
+    try { list = await CP.Media.list(cur.id); } catch (e) { box.innerHTML = `<p class="small muted">${esc(e.message)}</p>`; }
+    if (!$('#thumbs') || curStep !== 'capture') return;
+    const photos = list.filter(x => x.kind === 'photo');
+    const frames = list.filter(x => x.kind !== 'photo');
+    box.innerHTML = photos.map(p => { const u = URL.createObjectURL(p.blob); objUrls.push(u);
+      return `<figure><img src="${u}" alt="" loading="lazy"><button class="iconbtn sm" type="button" data-act="delphoto" data-id="${p.id}" aria-label="Remove photo">${IC.trash}</button></figure>`; }).join('')
+      + (frames.length ? `<p class="small muted ih">${IC.video}${frames.length} video frames kept</p>` : '');
+    renderSugg();
+  }
+  function renderSugg() {
+    const el = $('#sugg'); if (!el) return;
+    const sg = cur.meta.suggest || {};
+    const codes = Object.keys(sg).filter(c => qDef(c) && String(cur.answers[c]) !== String(sg[c].v));
+    if (!codes.length) { const cp = cur.meta.capture || {}; el.innerHTML = tip(IC.info, cp.photos || cp.midday || cp.night ? 'Nothing new to check.' : 'Film or add photos to get suggestions.'); return; }
+    const order = PK.flatMap(k => E.Q[prof(cur)][k].map(q => q[0]));
+    codes.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    el.innerHTML = (codes.length > 1 ? `<button class="btn quiet block" type="button" data-act="sugg-all" style="margin-bottom:8px">${IC.check}Use all ${codes.length}</button>` : '')
+      + `<ul class="sugg">${codes.map(c => { const s = sg[c], d = qDef(c);
+        const pk = PK.find(k => E.Q[prof(cur)][k].some(q => q[0] === c));
+        return `<li style="--k:var(--c-${pk})"><span class="fic">${PIC[pk]}</span><span class="tx"><b>${esc(qLabel(c, d[1]))}</b>
+          <span class="ans">${esc(optLabel(c, s.v))}${cur.answers[c] != null ? ` <span class="muted">(now ${esc(optLabel(c, cur.answers[c]))})</span>` : ''}</span>
+          <span class="m">${srcTag(s.src)}<span class="tag conf ${s.conf}">${s.conf === 'high' ? 'Sure' : s.conf === 'medium' ? 'Likely' : 'Check'}</span></span>
+          ${s.why ? `<span class="why">${esc(s.why)}</span>` : ''}</span>
+          <span class="acts"><button class="iconbtn sm" type="button" data-act="sugg-yes" data-c="${c}" aria-label="Use: ${esc(qLabel(c, d[1]))}">${IC.check}</button><button class="iconbtn sm" type="button" data-act="sugg-no" data-c="${c}" aria-label="Skip: ${esc(qLabel(c, d[1]))}">${IC.x}</button></span></li>`; }).join('')}</ul>`;
+  }
+  function useSugg(c) {
+    const s = (cur.meta.suggest || {})[c]; if (!s) return;
+    cur.answers[c] = String(s.v);
+    cur.meta.filled = cur.meta.filled || {}; cur.meta.filled[c] = { v: String(s.v), src: s.src };
+    delete cur.meta.suggest[c];
+  }
+  // put new suggestions in, keeping a firmer one that is already there
+  const RANK = { high: 3, medium: 2, low: 1 };
+  function addSugg(list) {
+    cur.meta.suggest = cur.meta.suggest || {};
+    for (const s of list) {
+      const d = qDef(s.code);
+      if (!d || !Array.isArray(d[2]) || !d[2].some(o => String(o[1]) === String(s.v))) continue;   // only real options of a choice question
+      if (!RANK[s.conf]) s.conf = 'low';
+      const old = cur.meta.suggest[s.code];
+      if (old && old.src === 'claude' && s.src !== 'claude' && RANK[old.conf] >= RANK[s.conf]) continue;
+      cur.meta.suggest[s.code] = { v: String(s.v), src: s.src, conf: s.conf, why: s.why };
+    }
+  }
+
+  // Rough readings from the pictures, as suggestions to confirm (camera exposure and colour are automatic).
+  async function phoneSuggestions() {
+    let list = [];
+    try { list = await CP.Media.list(cur.id); } catch (e) { return; }
+    const P = prof(cur), pct = v => Math.round(v * 100) + '%', out = [];
+    const day = list.filter(x => x.kind === 'midday' || x.kind === 'photo'), win = list.filter(x => x.tag === 'win');
+    const roomF = list.filter(x => x.kind === 'midday' && x.tag !== 'win'), lights = list.filter(x => x.kind === 'night' && x.tag !== 'dark'), dark = list.filter(x => x.tag === 'dark');
+    if (day.length) {
+      const g = CP.summarise(day).green, gsrc = day.some(x => x.kind === 'midday') ? 'video' : 'photo';
+      if (P === 'home') out.push({ code: 'C3', v: g >= 0.12 ? 4 : g >= 0.02 ? 2 : 0, src: gsrc, conf: 'medium', why: `Greenery fills up to ${pct(g)} of a picture` });
+      else if (g >= 0.02) out.push({ code: 'CC3', v: g >= 0.12 ? 3 : 1, src: gsrc, conf: 'medium', why: `Plants fill up to ${pct(g)} of a picture` });
+    }
+    if (win.length && P === 'home') { const s = CP.summarise(win).sky; out.push({ code: 'L4', v: s >= 0.2 ? 3 : s >= 0.05 ? 1 : 0, src: 'video', conf: 'low', why: `Sky is about ${pct(s)} of the window view` }); }
+    if (roomF.length) { const d = CP.summarise(roomF).dark; out.push({ code: P === 'cafe' ? 'CL3' : 'L3', v: d < 0.1 ? 2 : d < 0.3 ? 1 : 0, src: 'video', conf: 'low', why: `${pct(d)} of the room looks dark at midday` }); }
+    if (lights.length) { const w = CP.summarise(lights).warm;
+      out.push({ code: P === 'cafe' ? 'CL7' : 'L7', v: P === 'cafe' ? (w >= 0.1 ? 3 : w >= 0.03 ? 1 : 0) : (w >= 0.1 ? 2 : w >= 0.03 ? 1 : 0), src: 'video', conf: 'low', why: w >= 0.1 ? 'Evening light looks warm' : w >= 0.03 ? 'Evening light looks neutral' : 'Evening light looks cold' }); }
+    if (dark.length && P === 'home') { const s = CP.summarise(dark);
+      out.push({ code: 'L6', v: s.bright < 0.005 && s.lum < 0.12 ? 3 : s.bright < 0.03 ? 1 : 0, src: 'video', conf: 'low', why: s.bright < 0.005 ? 'No light leaks with the lights off' : `Light leaks in ${pct(s.bright)} of the dark view` }); }
+    addSugg(out);
+  }
+
+  // ---------- Guided video ----------
+  function stagesFor(kind) {
+    const P = prof(cur);
+    if (kind === 'midday') return [
+      { id: 'dir', icon: IC.compass, title: 'Direction', text: 'At the main window. Phone flat, top edge pointing out.', secs: 5, cam: false },
+      { id: 'sky', icon: IC.sky, title: 'Sky', text: 'Phone upright. Tilt until the line touches the rooftops opposite.', manual: true, cam: true, line: true },
+      { id: 'win', icon: IC.window, title: 'Window', text: 'Film the window and the view.', secs: 6, cam: true, every: 1.2 },
+      { id: 'room', icon: IC.eye, title: P === 'cafe' ? 'Seating' : 'Room', text: P === 'cafe' ? 'Walk slowly through the seating. Carry on as normal.' : 'Walk slowly round the room. Stay silent.', secs: 22, cam: true, every: 2, untilSound: 30 },
+    ];
+    return P === 'cafe' ? [
+      { id: 'lights', icon: IC.sun, title: 'Evening light', text: 'Film the room with the evening lights.', secs: 12, cam: true, every: 1.5 },
+      { id: 'table', icon: IC.chair, title: 'At a table', text: 'Film a table top, as if reading the menu.', secs: 5, cam: true, every: 1.5 },
+    ] : [
+      { id: 'lights', icon: IC.sun, title: 'Evening light', text: 'Lights as you use them in the evening. Film the room.', secs: 12, cam: true, every: 1.5 },
+      { id: 'dark', icon: IC.moon, title: 'Dark', text: 'Lights off, curtains closed. Film the darkest view.', secs: 6, cam: true, every: 1.5 },
+      { id: 'listen', icon: IC.sound, title: 'Night sound', text: 'Put the phone down near the bed. Listening for 10 minutes.', secs: 600, cam: false, sound: true },
+    ];
+  }
+  function openCapture(kind) {
+    const space = cur, P = prof(space), stages = stagesFor(kind);
+    const soundAll = kind === 'midday';        // midday: the sound runs the whole time; night: only the last stage
+    let i = -1, timer = null, stopCam = () => {}, unsub = () => {}, release = () => {}, meter = null, stageStart = 0;
+    let heads = [], els_ = [], lastBeta = null, skyEl = null, frames = 0, shotT = 0, running = false, done = false, busy = false;
+    const res = { kind, frames: 0 };
+    const body = openSheet(kind === 'midday' ? 'Midday video' : 'Night video', `
+      <ol class="stages" id="cStages">${stages.map(s => `<li data-s="${s.id}">${s.icon}<span>${s.title}</span></li>`).join('')}</ol>
+      <div class="cam" id="cCam"><video id="cVid" playsinline muted></video><div class="hl hidden" id="cLine"></div><div class="ang" id="cAng"></div><div class="nocam" id="cNo">${IC.video}</div></div>
+      <p class="stagetext" id="cText" role="status">${esc(stages.map(s => s.title).join(' → '))}</p>
+      <div class="stats"><div><b id="cT">–</b><span>Stage</span></div><div><b id="cDb">–</b><span>dB(A)</span></div><div><b id="cF">0</b><span>Frames</span></div></div>
+      <p class="small muted" id="cMsg">${kind === 'midday' ? 'About a minute. Stay with the screen.' : 'Lights on first.'}</p>
+      <div class="grid2"><button class="btn quiet" type="button" id="cSkip" disabled>Skip</button><button class="btn primary" type="button" id="cGo">${IC.video}Start</button></div>
+      <div class="hidden" id="cDone"></div>`,
+      () => { stopAll(); });
+    const $c = s => $(s, body);
+    const els = { vid: $c('#cVid'), no: $c('#cNo'), line: $c('#cLine'), ang: $c('#cAng'), text: $c('#cText'), t: $c('#cT'), db: $c('#cDb'), f: $c('#cF'), msg: $c('#cMsg'), go: $c('#cGo'), skip: $c('#cSkip'), done: $c('#cDone'), cam: $c('#cCam') };
+    function stopAll() { clearInterval(timer); timer = null; stopCam(); stopCam = () => {}; unsub(); unsub = () => {}; release(); release = () => {}; if (meter) meter.stop(); running = false; }
+    async function camOn() {
+      if (stopCam.on) return;
+      try { const s = await SN.startCamera(els.vid); stopCam = () => { s(); }; stopCam.on = true; els.no.classList.add('hidden'); }
+      catch (e) { els.no.classList.remove('hidden'); els.msg.textContent = 'No camera: the other readings still work.'; }
+    }
+    function camOff() { stopCam(); stopCam = () => {}; els.no.classList.remove('hidden'); }
+    async function shoot(tag) {
+      if (busy || !els.vid.videoWidth) return; busy = true;
+      try { const f = await CP.grabVideo(els.vid); if (f) { await CP.Media.add({ space: space.id, kind, tag, blob: f.blob, w: f.w, h: f.h, stats: f.stats }); frames++; els.f.textContent = frames; } }
+      catch (e) { els.msg.textContent = 'A frame couldn’t be kept: ' + e.message; }
+      busy = false;
+    }
+    async function next() {
+      i++;
+      $$('#cStages li', body).forEach((li, j) => { li.classList.toggle('now', j === i); li.classList.toggle('done', j < i); });
+      if (i >= stages.length) return finish();
+      const st = stages[i]; stageStart = performance.now(); shotT = 0;
+      els.text.innerHTML = `<b>${esc(st.title)}</b> ${esc(st.text)}`;
+      els.line.classList.toggle('hidden', !st.line); els.ang.textContent = '';
+      if (st.cam) await camOn(); else camOff();
+      els.go.innerHTML = st.manual ? IC.check + 'Here' : IC.close + 'Stop';
+      els.go.dataset.mode = st.manual ? 'here' : 'stop';
+      if (st.sound && !meter) await startSound();
+      if (st.id === 'listen') { release = await SN.keepAwake(); els.msg.textContent = 'Keep this page open. Face down is fine. Needs 10 minutes.'; }
+    }
+    async function startSound() {
+      if (!SN.SoundMeter.supported()) { els.msg.textContent = 'No microphone here: no sound reading.'; return; }
+      meter = new SN.SoundMeter({ offset: settings.micOffset });
+      try { await meter.start(); meter.onLevel = m => { els.db.textContent = nf(m.level, 0); }; }
+      catch (e) { meter = null; els.msg.textContent = 'Microphone blocked: no sound reading.'; }
+    }
+    function tick() {
+      if (!running || i < 0 || i >= stages.length) return;
+      const st = stages[i], t = (performance.now() - stageStart) / 1000;
+      if (st.id === 'dir') {
+        if (heads.length) { const h = SN.circularMean(heads.slice(-15)); els.ang.textContent = `${DIRS[SN.sectorOf(h)]} ${Math.round(h)}°`; }
+        else if (t > 3) els.ang.textContent = 'No compass';
+      }
+      if (st.id === 'sky' && els_.length) { const a = els_.slice(-10).reduce((x, y) => x + y, 0) / Math.min(10, els_.length); els.ang.textContent = `${Math.round(a)}°`; }
+      if (st.every && t - shotT >= st.every) { shotT = t; shoot(st.id); }
+      const need = st.untilSound && meter ? Math.max(st.secs, st.untilSound - meter.elapsed + t) : st.secs;
+      els.t.textContent = st.manual ? '–' : `${Math.max(0, Math.ceil(need - t))} s`;
+      if (st.id === 'listen' && meter) els.t.textContent = `${Math.floor(meter.elapsed / 60)}:${String(Math.floor(meter.elapsed % 60)).padStart(2, '0')}`;
+      if (!st.manual && t >= need) next();
+    }
+    async function start() {
+      running = true; els.go.disabled = true; els.skip.disabled = false;
+      try { await SN.requestOrientation(); unsub = SN.watchOrientation(e => {
+        if (e.beta != null) lastBeta = e.beta;
+        if (i >= 0 && stages[i].id === 'dir' && e.heading != null) heads.push(e.heading);
+        if (i >= 0 && stages[i].id === 'sky' && e.beta != null) { els_.push(Math.max(0, Math.min(90, e.beta - 90))); if (els_.length > 30) els_.shift(); }
+      }); } catch (e) { /* no motion sensors: direction and sky are skipped */ }
+      if (soundAll) await startSound();
+      timer = setInterval(tick, 200);
+      await next(); els.go.disabled = false;
+    }
+    function finish() {
+      if (done) return; done = true;
+      const laeq = meter ? meter.laeq : null, secs = meter ? Math.round(meter.elapsed) : 0, peaks = meter ? meter.peaks : 0, max = meter ? meter.max : null;
+      stopAll();
+      res.frames = frames; res.at = Date.now(); res.secs = secs;
+      if (heads.length >= 5) { res.heading = Math.round(SN.circularMean(heads.slice(-15))) % 360; res.dir = SN.sectorOf(res.heading); }
+      if (skyEl != null) res.skyEl = skyEl;
+      const uses = [];
+      if (res.dir) uses.push(['dir', `${IC.compass}Direction <b>${DIRS[res.dir]}, ${res.heading}°</b>`]);
+      if (res.skyEl != null) uses.push(['sky', `${IC.sky}Sky <b>${res.skyEl}°, ${OBST_TXT[E.bandFromElevation(res.skyEl)].toLowerCase()}</b>`]);
+      if (laeq != null) {
+        let v = Math.round(laeq * 10) / 10;
+        if (kind === 'midday' && P !== 'cafe') { if (v < 30) v = 30; if (secs >= 25) { res.Q1 = v; uses.push(['Q1', `${IC.mic}Day sound <b>${nf(v)} dB</b>`]); } }
+        else if (kind === 'midday' && P === 'cafe') { if (secs >= 25) { res.CS1 = v; uses.push(['CS1', `${IC.mic}Busy-time sound <b>${nf(v)} dB</b>`]); } }
+        else if (kind === 'night' && P !== 'cafe') { if (v < 30) v = 30; if (secs >= 600) { res.QN1 = v; uses.push(['QN1', `${IC.moon}Night sound <b>${nf(v)} dB</b>, 10 min`]); } else res.note = `Night sound ran ${Math.round(secs / 60)} min: needs 10.`; }
+        res.sound = { laeq, max, secs, peaks, offset: settings.micOffset, calibrated: !!settings.micCalibrated };
+      }
+      space.meta.capture = space.meta.capture || {}; space.meta.capture[kind] = res; saveLater(space);
+      els.cam.classList.add('hidden'); $c('#cStages').classList.add('hidden'); els.skip.classList.add('hidden'); els.go.classList.add('hidden');
+      els.text.innerHTML = `<b>Done.</b> ${frames} frames kept on this phone.`; els.msg.textContent = res.note || '';
+      els.done.classList.remove('hidden');
+      els.done.innerHTML = (uses.length ? `<div class="calc">${uses.map(([, h]) => `<div class="l ok">${IC.check}<span>${h}</span></div>`).join('')}</div>` : '')
+        + `<button class="btn blue block" type="button" id="cUse">${IC.check}${uses.length ? 'Use these' : 'Close'}</button>`;
+      $c('#cUse').addEventListener('click', async () => {
+        if (res.dir) { space.dir = res.dir; space.dirDeg = res.heading; space.dirMeasured = true; }
+        if (res.skyEl != null) { space.skyEl = res.skyEl; space.obst = E.bandFromElevation(res.skyEl); }
+        space.meta.filled = space.meta.filled || {}; space.meta.sound = space.meta.sound || {};
+        for (const c of ['Q1', 'CS1', 'QN1']) if (res[c] != null) {
+          space.answers[c] = String(res[c]); space.meta.filled[c] = { v: String(res[c]), src: 'video' };
+          if (c === 'QN1') { space.answers.NMODE = 'short'; delete space.answers.QN2; }
+          space.meta.sound[c === 'Q1' ? 'day' : c === 'CS1' ? 'cafe' : 'night'] = Object.assign({ at: res.at, fromVideo: true }, res.sound);
+        }
+        const before = cur;
+        cur = space; await phoneSuggestions(); cur = before;
+        saveLater(space); closeSheet();
+        if (stillOn(space, 'capture')) rerenderStep();
+        toast(uses.length ? 'Saved. Check the suggestions.' : 'Saved.');
+      });
+    }
+    els.go.addEventListener('click', () => {
+      if (!running && !done) { start(); return; }
+      const st = stages[i];
+      if (els.go.dataset.mode === 'here' && st && st.id === 'sky') {
+        if (!els_.length) { els.msg.textContent = 'No tilt reading. Skip this one.'; return; }
+        skyEl = Math.round(els_.slice(-10).reduce((x, y) => x + y, 0) / Math.min(10, els_.length)); next(); return;
+      }
+      // Stop: end now with what was caught
+      i = stages.length - 1; next();
+    });
+    els.skip.addEventListener('click', () => { if (running) next(); });
+    // the screen going off stops the camera: say so
+    const onVis = () => { if (running && document.visibilityState === 'hidden' && stages[i] && stages[i].cam) els.msg.textContent = 'The screen went off: some frames may be missing.'; };
+    document.addEventListener('visibilitychange', onVis);
+    const prevCleanup = sheetCleanup; sheetCleanup = () => { document.removeEventListener('visibilitychange', onVis); prevCleanup && prevCleanup(); };
+  }
+
+  // ---------- A video file or photos from the phone ----------
+  async function addVideoFile(file) {
+    const space = cur;
+    const pick = await new Promise(resolve => {
+      const b = openSheet('Which video?', `${tips([[IC.video, 'Frames only'], [IC.mic, 'No sound reading: phones adjust the recording volume']])}
+        <div class="grid2"><button class="btn quiet" type="button" data-k="midday">${IC.sun}Midday</button><button class="btn quiet" type="button" data-k="night">${IC.moon}Night</button></div>`, () => resolve(null));
+      $$('[data-k]', b).forEach(x => x.addEventListener('click', () => { const k = x.dataset.k; sheetCleanup = null; closeSheet(); resolve(k); }));
+    });
+    if (!pick) return;
+    toast('Reading the video…', 6000);
+    try {
+      const { frames, secs } = await CP.framesFromVideoFile(file, 8);
+      for (const [j, f] of frames.entries()) await CP.Media.add({ space: space.id, kind: pick, tag: pick === 'midday' && j < 2 ? 'win' : 'file', blob: f.blob, w: f.w, h: f.h, stats: f.stats });
+      space.meta.capture = space.meta.capture || {};
+      space.meta.capture[pick] = Object.assign(space.meta.capture[pick] || {}, { kind: pick, frames: frames.length, at: Date.now(), fromFile: true, secs: Math.round(secs) });
+      const before = cur; cur = space; await phoneSuggestions(); cur = before;
+      saveLater(space); if (stillOn(space, 'capture')) rerenderStep();
+      toast(`${frames.length} frames kept.`);
+    } catch (e) { toast(e.message || 'That video can’t be read.', 4200); }
+  }
+  async function addPhotos(files) {
+    const space = cur, have = (await CP.Media.list(space.id).catch(() => [])).filter(x => x.kind === 'photo').length;
+    const room = Math.max(0, 12 - have), list = [...files].slice(0, room);
+    if (!list.length) { toast('12 photos is the most.'); return; }
+    toast(`Adding ${list.length} photo${list.length === 1 ? '' : 's'}…`, 6000);
+    let ok = 0;
+    for (const f of list) { try { const p = await CP.fromImageFile(f); await CP.Media.add({ space: space.id, kind: 'photo', blob: p.blob, w: p.w, h: p.h, stats: p.stats }); ok++; } catch (e) {} }
+    space.meta.capture = space.meta.capture || {}; space.meta.capture.photos = have + ok;
+    const before = cur; cur = space; await phoneSuggestions(); cur = before;
+    saveLater(space); if (stillOn(space, 'capture')) rerenderStep();
+    toast(ok === list.length ? `${ok} added.` : `${ok} of ${list.length} added.`);
+  }
+
+  // ---------- Analyse with Claude (opt-in) ----------
+  async function pickImages(space) {
+    const all = await CP.Media.list(space.id);
+    const spread = (a, n) => a.length <= n ? a : Array.from({ length: n }, (_, k) => a[Math.floor((k + 0.5) * a.length / n)]);
+    const photos = spread(all.filter(x => x.kind === 'photo'), 7);
+    const win = spread(all.filter(x => x.kind === 'midday' && x.tag === 'win'), 1), day = spread(all.filter(x => x.kind === 'midday' && x.tag !== 'win'), photos.length ? 2 : 5);
+    const night = spread(all.filter(x => x.kind === 'night' && x.tag !== 'dark'), photos.length ? 2 : 4), dark = spread(all.filter(x => x.tag === 'dark'), 1);
+    return [...photos, ...win, ...day, ...night, ...dark].slice(0, 12);
+  }
+  async function openClaude() {
+    const space = cur, imgs = await pickImages(space).catch(() => []);
+    if (!imgs.length) { toast('Film or add photos first.'); return; }
+    const body = openSheet('Analyse with Claude', `
+      ${tips([[IC.image, `Sends ${imgs.length} picture${imgs.length === 1 ? '' : 's'} to Claude (Anthropic)`], [IC.lock, 'Nothing else: no name, place or answers'], [IC.hand, 'You check each suggestion']])}
+      <div class="field"><label for="vCode">Access code</label><div class="inwrap"><input id="vCode" type="password" autocomplete="off" value="${esc(settings.visionCode || '')}" placeholder="from Settings"></div></div>
+      <p class="small muted" id="vMsg" role="status">&nbsp;</p>
+      <div class="grid2"><button class="btn quiet" type="button" data-act="close-sheet">Cancel</button><button class="btn blue" type="button" id="vGo">${IC.spark}Send</button></div>`);
+    const go = $('#vGo', body), msg = $('#vMsg', body);
+    go.addEventListener('click', async () => {
+      const code = $('#vCode', body).value.trim();
+      if (!code) { msg.textContent = 'Type the access code.'; return; }
+      settings.visionCode = code; saveSettings();
+      go.disabled = true; msg.textContent = 'Sending… about 20 seconds.';
+      try {
+        const images = [];
+        for (const m of imgs) images.push({ kind: m.kind, data: await CP.blobToBase64(m.blob) });
+        const r = await fetch(VISION_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-index-code': code }, body: JSON.stringify({ type: space.type, roomType: space.room && space.room.type, images }) });
+        const out = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(out.error || `Error ${r.status}`);
+        const before = cur; cur = space;
+        addSugg((out.answers || []).map(a => ({ code: a.code, v: a.points, src: 'claude', conf: a.confidence, why: a.evidence })));
+        cur = before;
+        space.meta.claudeAt = Date.now(); space.meta.claudeNotes = out.notes || []; space.meta.claudeModel = out.model;
+        saveLater(space); closeSheet(); if (stillOn(space, 'capture')) rerenderStep();
+        toast(`${(out.answers || []).length} suggestions from Claude.`);
+      } catch (e) {
+        go.disabled = false;
+        msg.textContent = e instanceof TypeError ? 'No connection, or Claude analysis isn’t set up yet.' : e.message;
+      }
+    });
+  }
+
+  // ---------- LiDAR scan ----------
+  async function openScan(file) {
+    const space = cur;
+    let mesh = null, r = null, up = null, winOn = null;
+    const body = openSheet('LiDAR scan', `<p class="small muted ih" id="lMsg">${IC.cube}Reading ${esc(file.name)}…</p><div id="lRes"></div>`);
+    const msg = $('#lMsg', body), box = $('#lRes', body);
+    try { mesh = CP.parseScan(file.name, await file.arrayBuffer()); }
+    catch (e) { msg.innerHTML = `${IC.warn}<span>${esc(e.message)}</span>`; msg.classList.add('bad'); return; }
+    const run = () => {
+      try { r = CP.roomFromScan(mesh, up == null ? {} : { up }); }
+      catch (e) { msg.innerHTML = `${IC.warn}<span>${esc(e.message)}</span>`; box.innerHTML = upChips(); bind(); return; }
+      msg.innerHTML = `${IC.check}<span>${nf(r.points, 0)} points read</span>`;
+      const p = r.plan, k = 120 / Math.max(p.gw, p.gh);
+      let cells = ''; for (let y = 0; y < p.gh; y++) for (let x = 0; x < p.gw; x++) if (p.grid[y * p.gw + x]) cells += `M${(x * k).toFixed(1)} ${(y * k).toFixed(1)}h${k.toFixed(2)}v${k.toFixed(2)}h-${k.toFixed(2)}z`;
+      const depth = winOn === 'long' ? r.short : winOn === 'short' ? r.long : null, width = winOn === 'long' ? r.long : winOn === 'short' ? r.short : null;
+      box.innerHTML = `<div class="scanplan"><svg viewBox="-4 -4 ${p.gw * k + 8} ${p.gh * k + 8}" aria-hidden="true"><path d="${cells}" fill="#E8E5DD"/><rect x="0" y="0" width="${p.gw * k}" height="${p.gh * k}" fill="none" stroke="#0A0A0A" stroke-width="2"/></svg>
+        <div class="calc">${ln(`Height <b>${nf(r.height)} m</b>${r.ceilingFound ? '' : ' <span class="muted">(no ceiling in the scan)</span>'}`)}${ln(`Sides <b>${nf(r.long)} × ${nf(r.short)} m</b>`)}${ln(`Floor <b>${nf(r.area)} m²</b>${r.areaFromFloor && r.area < r.rect - 0.5 ? ` <span class="muted">(not a rectangle)</span>` : ''}`)}</div></div>
+        <div class="field"><span class="lbl" id="lb-won">The window is on the</span><div class="chips" role="group" aria-labelledby="lb-won"><button type="button" class="chip" data-won="long" aria-pressed="${winOn === 'long'}">Long side<small>${nf(r.long)} m</small></button><button type="button" class="chip" data-won="short" aria-pressed="${winOn === 'short'}">Short side<small>${nf(r.short)} m</small></button></div></div>
+        ${depth ? tip(IC.ruler, `Depth ${nf(depth)} m · width ${nf(width)} m`) : ''}
+        ${upChips()}
+        <button class="btn blue block" type="button" id="lUse" ${winOn ? '' : 'disabled'}>${IC.check}${winOn ? 'Use these' : 'Pick the window side'}</button>`;
+      bind();
+    };
+    const upChips = () => `<details class="how"><summary>${IC.help}Numbers look wrong?</summary>${tip(IC.cube, 'Pick which way is up in the file')}<div class="chips" role="group" aria-label="Up axis">${['auto', 0, 1, 2].map(a => `<button type="button" class="chip" data-up="${a}" aria-pressed="${a === 'auto' ? up == null : up === a}">${a === 'auto' ? 'Auto' : 'XYZ'[a] + ' up'}</button>`).join('')}</div></details>`;
+    function bind() {
+      $$('[data-up]', box).forEach(b => b.addEventListener('click', () => { up = b.dataset.up === 'auto' ? null : Number(b.dataset.up); run(); }));
+      $$('[data-won]', box).forEach(b => b.addEventListener('click', () => { winOn = b.dataset.won; run(); }));
+      const u = $('#lUse', box); if (u) u.addEventListener('click', () => {
+        const depth = winOn === 'long' ? r.short : r.long, width = winOn === 'long' ? r.long : r.short;
+        space.room.depth = String(depth); space.room.width = String(width); space.room.ceil = String(r.height);
+        space.room.area = String(r.area); space.room.areaManual = Math.abs(r.area - depth * width) > 0.05;
+        space.meta.scan = { file: file.name, up: r.up, height: r.height, long: r.long, short: r.short, area: r.area, rect: r.rect, at: Date.now() };
+        space.meta.filled = space.meta.filled || {}; space.meta.filled.room = { v: 'scan', src: 'scan' };
+        saveLater(space); closeSheet(); if (stillOn(space, 'capture')) rerenderStep();
+        toast(`Saved: ${nf(depth)} × ${nf(width)} m, ${nf(r.height)} m high`);
+      });
+    }
+    setTimeout(run, 30);   // let the sheet open before the maths
   }
 
   // ---------- Tool: compass ----------
@@ -1166,6 +1557,7 @@
   }
   document.addEventListener('input', e => {
     const t = e.target;
+    if (t.id === 'setCode') { settings.visionCode = t.value.trim(); saveSettings(); return; }
     if (t.id === 'nArea') { const w = $('#nAreaWarn'); if (w) w.hidden = !/\d/.test(t.value); return; }
     if (!cur || !t.dataset || !t.dataset.bind) return;
     const path = t.dataset.bind, raw = t.value.trim();
@@ -1180,6 +1572,11 @@
   });
   document.addEventListener('change', e => {
     if (cur && e.target.dataset && e.target.dataset.bind === 'room.area' && !cur.room.areaManual) { autoArea(); touch(); live(); return; }
+    if (cur && ['photoFile', 'vidFile', 'scanFile'].includes(e.target.id) && e.target.files.length) {
+      const fs = [...e.target.files]; e.target.value = '';
+      if (e.target.id === 'photoFile') addPhotos(fs); else if (e.target.id === 'vidFile') addVideoFile(fs[0]); else openScan(fs[0]);
+      return;
+    }
     if (e.target.id !== 'importFile' || !e.target.files[0]) return;
     const f = e.target.files[0]; e.target.value = '';   // so choosing the same file again still works
     importJson(f);
@@ -1258,6 +1655,13 @@
         if (p === 'room.depth' || p === 'room.width') autoArea();
         touch(); checkRange(p, v); live(); toast(`Changed to ${nfx(Number(v), 2)} m`); break;
       }
+      case 'cap-midday': openCapture('midday'); break;
+      case 'cap-night': openCapture('night'); break;
+      case 'claude': openClaude(); break;
+      case 'delphoto': CP.Media.del(t.dataset.id).then(() => { cur.meta.capture = cur.meta.capture || {}; cur.meta.capture.photos = Math.max(0, (cur.meta.capture.photos || 1) - 1); touch(); fillCapture(); }); break;
+      case 'sugg-yes': useSugg(t.dataset.c); touch(); renderSugg(); toast('Used. Change it any time in its step.'); break;
+      case 'sugg-no': if (cur.meta.suggest) delete cur.meta.suggest[t.dataset.c]; touch(); renderSugg(); break;
+      case 'sugg-all': { const sg = cur.meta.suggest || {}, cs = Object.keys(sg).filter(c => qDef(c) && String(cur.answers[c]) !== String(sg[c].v)); cs.forEach(useSugg); touch(); renderSugg(); toast(`${cs.length} answers filled in. Check them in each step.`); break; }
       case 'compass': openCompass(); break;
       case 'sky': openSky(); break;
       case 'map': openMap(); break;
@@ -1276,10 +1680,10 @@
       case 'export-csv': if (!spaces.length) { toast('Nothing to save yet.'); break; } download(`jeame-index-all-${stamp()}.csv`, csvAll(), 'text/csv;charset=utf-8'); break;
       case 'debug': copyText(debugReport(cur)).then(ok => toast(ok ? 'Report copied. Paste it to Claude.' : 'Couldn’t copy. Use Save file.')); break;
       case 'delete': confirmSheet('Delete this space?', `“${esc(cur.name || cur.code)}” and its answers. This can’t be undone.`, 'Delete', () => {
-        spaces = spaces.filter(s => s.id !== cur.id); persist(); toast('Deleted.'); go('#/');
+        const gone = cur.id; spaces = spaces.filter(s => s.id !== gone); persist(); CP.Media.delWhere(gone).catch(() => {}); toast('Deleted.'); go('#/');
       }); break;
       case 'wipe': if (!spaces.length) { toast('Nothing to delete.'); break; } confirmSheet('Delete everything?', `All ${spaces.length} space${spaces.length === 1 ? '' : 's'} on this phone. Save a file first to keep them. This can’t be undone.`, 'Delete everything', () => {
-        spaces = []; persist(); toast('Everything deleted.'); go('#/');
+        spaces = []; persist(); CP.Media.clear().catch(() => {}); toast('Everything deleted.'); go('#/');
       }); break;
     }
   });
