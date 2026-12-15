@@ -15,12 +15,40 @@
   const dateFmt = t => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(t));
   const PK = E.PILLARS;
   const DIRS = { N: 'North', NE: 'North-east', E: 'East', SE: 'South-east', S: 'South', SW: 'South-west', W: 'West', NW: 'North-west' };
-  const OBST_TXT = { open: 'Open sky', low: 'Low buildings or trees', half: 'Half-way up the view', most: 'Fills most of the view' };
-  const TYPE_TXT = { home: 'Home', room: 'Single room', cafe: 'Café' };
+  const OBST_TXT = { open: 'Open sky', low: 'Low rooftops', half: 'Half blocked', most: 'Mostly blocked' };
+  const TYPE_TXT = { home: 'Home', room: 'Room', cafe: 'Café' };
 
-  // ---------- Icons (decorative; buttons carry their own labels) ----------
-  const ic = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
+  // ---------- Icons: one line style everywhere (24 grid, 1.8 stroke, round ends). Decorative: every control
+  // that shows only an icon carries an aria-label. ----------
+  const ic = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
   const IC = {
+    sun: ic('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+    sound: ic('<path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.8 5.2a9.5 9.5 0 0 1 0 13.6"/>'),
+    door: ic('<path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M3 21h18"/><path d="M14.5 12h.01"/>'),
+    move: ic('<path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/>'),
+    tree: ic('<path d="M12 22v-7"/><path d="M12 15c-4.4 0-7-2.6-7-6a7 7 0 0 1 14 0c0 3.4-2.6 6-7 6z"/><path d="M9 11l3 2 3-3"/>'),
+    users: ic('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 21v-1a6 6 0 0 1 6-6h1a6 6 0 0 1 6 6v1"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M21.5 21v-1a6 6 0 0 0-3.5-5.4"/>'),
+    ruler: ic('<path d="M21.3 15.3l-6 6a1 1 0 0 1-1.4 0L2.7 10.1a1 1 0 0 1 0-1.4l6-6a1 1 0 0 1 1.4 0l11.2 11.2a1 1 0 0 1 0 1.4z"/><path d="M7.5 10.5l2 2M10.5 7.5l2 2M13.5 13.5l2 2M16.5 10.5l2 2"/>'),
+    window: ic('<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M12 3v18M4 12h16"/>'),
+    winopen: ic('<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M12 3v18"/><path d="M12 3l5 3v12l-5 3"/>'),
+    eye: ic('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+    rain: ic('<path d="M17.5 15a4.5 4.5 0 1 0-1-8.9A6 6 0 0 0 5 8a3.5 3.5 0 0 0 .5 7"/><path d="M8 19v2M12 17v2M16 19v2"/>'),
+    wind: ic('<path d="M17.7 7.7A2.5 2.5 0 1 1 19.5 12H2M9.6 4.6A2 2 0 1 1 11 8H2M12.6 19.4A2 2 0 1 0 14 16H2"/>'),
+    check: ic('<path d="M20 6L9 17l-5-5"/>'),
+    x: ic('<path d="M18 6L6 18M6 6l12 12"/>'),
+    lock: ic('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+    next: ic('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+    chev: ic('<path d="M9 18l6-6-6-6"/>'),
+    up: ic('<path d="M12 15V3M7 8l5-5 5 5M4 21h16"/>'),
+    help: ic('<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>'),
+    chart: ic('<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/>'),
+    hand: ic('<path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/>'),
+    chair: ic('<path d="M7 16V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v11M5 16h14M6 16v5M18 16v5M7 11h10"/>'),
+    cart: ic('<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h9.6a1 1 0 0 0 1-.8L21 7H6"/>'),
+    cross: ic('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8M8 12h8"/>'),
+    bus: ic('<rect x="4" y="3" width="16" height="15" rx="2"/><path d="M4 11h16M8 18v3M16 18v3M8 14.5h.01M16 14.5h.01"/>'),
+    clock: ic('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'),
+    file: ic('<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/>'),
     back: ic('<path d="M15 18l-6-6 6-6"/>'),
     close: ic('<path d="M18 6L6 18M6 6l12 12"/>'),
     gear: ic('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
@@ -39,10 +67,14 @@
     warn: ic('<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>'),
     info: ic('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>'),
     redo: ic('<path d="M23 4v6h-6"/><path d="M20.5 15A9 9 0 1 1 18.4 5.6L23 10"/>'),
-    home: ic('<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>', 'stroke-width="1.6"'),
-    room: ic('<rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 14h7v7M14 3v6"/><path d="M15 15h3v3"/>', 'stroke-width="1.6"'),
-    cafe: ic('<path d="M4 9h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 2c-1 1.3 1 2.2 0 4M12 2c-1 1.3 1 2.2 0 4"/>', 'stroke-width="1.6"'),
+    home: ic('<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'),
+    room: ic('<rect x="3" y="3" width="18" height="18" rx="1"/><path d="M3 14h7v7M14 3v6"/><path d="M15 15h3v3"/>'),
+    cafe: ic('<path d="M4 9h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 2c-1 1.3 1 2.2 0 4M12 2c-1 1.3 1 2.2 0 4"/>'),
   };
+  // one icon per pillar, and one per step
+  const PIC = { light: IC.sun, quiet: IC.sound, privacy: IC.door, flex: IC.move, conn: IC.tree };
+  const SIC = { who: IC.users, room: IC.ruler, windows: IC.window, outside: IC.eye, light: IC.sun, quiet: IC.sound, privacy: IC.door, space: IC.move, conn: IC.tree };
+  const COST = { 'Free': 'Free', 'Under €50': '< €50', 'Under €500': '< €500', 'A project': 'Project' };
   const LOGO = `<svg viewBox="0 0 51.52 43.71" aria-hidden="true"><path fill="#283583" fill-rule="evenodd" d="M21.83,34.58c-7.01,0-12.7-5.69-12.7-12.7s5.69-12.7,12.7-12.7,12.7,5.69,12.7,12.7-5.69,12.7-12.7,12.7M0,43.71h43.67V0H0v43.71Z"/><rect fill="#283583" x="45.78" width="5.74" height="43.71"/></svg>`;
 
   // ---------- Storage ----------
@@ -51,7 +83,7 @@
   let spaces = loadSpaces(), settings = loadSettings(), cur = null, storageOk = true;
   function persist() {
     try { localStorage.setItem(STORE, JSON.stringify(spaces)); storageOk = true; }
-    catch (e) { if (storageOk) toast('Could not save on this phone (storage full or private browsing).'); storageOk = false; }
+    catch (e) { if (storageOk) toast('Can’t save on this phone (storage full or private mode).'); storageOk = false; }
   }
   function saveSettings() { try { localStorage.setItem(SETTINGS, JSON.stringify(settings)); } catch (e) {} }
   let saveTimer = null;
@@ -89,20 +121,20 @@
   const STEPS = {
     home: [
       { id: 'who', title: 'Who lives here', k: 'ink' },
-      { id: 'room', title: 'The main room', k: 'light' },
-      { id: 'windows', title: 'Its windows', k: 'light' },
-      { id: 'outside', title: 'Outside the window', k: 'light' },
-      { id: 'light', title: 'Light, as you live it', k: 'light' },
+      { id: 'room', title: 'Main room', k: 'light' },
+      { id: 'windows', title: 'Windows', k: 'light' },
+      { id: 'outside', title: 'Outside', k: 'light' },
+      { id: 'light', title: 'Light', k: 'light' },
       { id: 'quiet', title: 'Quiet', k: 'quiet' },
       { id: 'privacy', title: 'Privacy', k: 'privacy' },
-      { id: 'space', title: 'Space and flexibility', k: 'flex' },
+      { id: 'space', title: 'Space', k: 'flex' },
       { id: 'conn', title: 'Connection', k: 'conn' },
     ],
     cafe: [
-      { id: 'room', title: 'The seating room', k: 'light' },
-      { id: 'windows', title: 'Its windows', k: 'light' },
-      { id: 'outside', title: 'Outside the window', k: 'light' },
-      { id: 'light', title: 'Light, as guests see it', k: 'light' },
+      { id: 'room', title: 'Seating room', k: 'light' },
+      { id: 'windows', title: 'Windows', k: 'light' },
+      { id: 'outside', title: 'Outside', k: 'light' },
+      { id: 'light', title: 'Light', k: 'light' },
       { id: 'quiet', title: 'Sound', k: 'quiet' },
       { id: 'privacy', title: 'Refuge', k: 'privacy' },
       { id: 'space', title: 'Flexibility', k: 'flex' },
@@ -173,41 +205,41 @@
 
   // ---------- HOME ----------
   function renderHome() {
-    setTop(`${brandHtml}<div class="grow"></div><button class="iconbtn" type="button" data-act="about" aria-label="Settings and help">${IC.gear}</button>`);
+    setTop(`${brandHtml}<div class="grow"></div><button class="iconbtn" type="button" data-act="about" aria-label="Settings">${IC.gear}</button>`);
     const list = [...spaces].sort((a, b) => b.updated - a.updated);
-    const key = PK.map(k => `<span style="--k:var(--c-${k})"><i></i>${E.PILLAR_NAMES.home[k]}</span>`).join('');
+    const key = PK.map(k => `<span style="--k:var(--c-${k})">${PIC[k]}<b>${E.PILLAR_NAMES.home[k]}</b></span>`).join('');
     $('#main').innerHTML = `
       <section class="intro">
         <h1 class="h1">How well does your space look after you?</h1>
-        <p class="lead">Walk through a home or café with your phone. It measures what it can (sound, direction, the sky outside, what’s nearby), asks you the rest, and gives a score out of 100 with fixes that would help.</p>
+        <ol class="howrow" aria-label="How it works"><li>${IC.mic}<span>Measure</span></li><li>${IC.hand}<span>Answer</span></li><li>${IC.chart}<span>Score</span></li></ol>
         <div class="pillar-key" aria-label="The five pillars">${key}</div>
         <button class="btn primary block" type="button" data-act="new">${IC.plus}Score a space</button>
       </section>
       <h2 class="h2">Your spaces</h2>
-      ${list.length ? list.map(spaceCard).join('') : `<div class="empty"><p style="margin:0 0 12px">Nothing scored yet. Start with the room you’re in, or open the worked example to see a finished score.</p><button class="btn quiet sm" type="button" data-act="example">Open the worked example</button></div>`}
-      <p class="small muted" style="margin-top:22px">Prototype for testing, method ${E.METHOD_VERSION}. Scores are indicative. Everything stays on this phone.</p>`;
+      ${list.length ? list.map(spaceCard).join('') : `<div class="empty"><p style="margin:0 0 12px">Nothing scored yet.</p><button class="btn quiet sm" type="button" data-act="example">${IC.eye}See an example</button></div>`}
+      <p class="foot">${IC.lock}<span>Stays on this phone · prototype · method ${E.METHOD_VERSION}</span></p>`;
     setBottom('');
   }
   function spaceCard(s) {
     const sc = score(s);
-    const sub = [TYPE_TXT[s.type], s.area, sc.complete ? sc.band : 'Not finished'].filter(Boolean).join(', ');
-    return `<button class="spacecard" type="button" data-open="${s.id}">${bloomBlock(sc, 52)}<span class="meta"><b>${esc(s.name || s.code)}</b><span>${esc(sub)}</span></span>${IC.back.replace('<svg', '<svg style="width:20px;height:20px;transform:rotate(180deg);color:var(--muted)"')}</button>`;
+    const sub = [TYPE_TXT[s.type], s.area, sc.complete ? sc.band : 'In progress'].filter(Boolean).join(' · ');
+    return `<button class="spacecard" type="button" data-open="${s.id}">${bloomBlock(sc, 52)}<span class="meta"><b>${esc(s.name || s.code)}</b><span>${esc(sub)}</span></span><span class="chev">${IC.chev}</span></button>`;
   }
 
   // ---------- NEW ----------
   let draftType = 'home';
   function renderNew() {
     setTop(`<button class="iconbtn" type="button" data-act="home" aria-label="Back to your spaces">${IC.back}</button><div class="grow where">New space</div>`);
-    const tc = (t, icon, title, sub) => `<button class="typecard" type="button" data-type="${t}" aria-pressed="${draftType === t}">${icon}<span><b>${title}</b><span>${sub}</span></span></button>`;
+    const tc = (t, icon, title, sub) => `<button class="typecard" type="button" data-type="${t}" aria-pressed="${draftType === t}">${icon}<b>${title}</b><span>${sub}</span></button>`;
     $('#main').innerHTML = `
       <h1 class="h1">What are you scoring?</h1>
-      <div role="group" aria-label="Type of space">
-        ${tc('home', IC.home, 'A home', 'A flat or a house, scored from its main room.')}
-        ${tc('room', IC.room, 'A single room', 'Your room in a shared flat.')}
-        ${tc('cafe', IC.cafe, 'A café', 'A café, bar or small restaurant, from a guest’s seat.')}
+      <div class="types" role="group" aria-label="Type of space">
+        ${tc('home', IC.home, 'Home', 'Flat or house')}
+        ${tc('room', IC.room, 'Room', 'In a shared flat')}
+        ${tc('cafe', IC.cafe, 'Café', 'Café or bar')}
       </div>
-      <div class="field" style="margin-top:16px"><label for="nName">Name</label><div class="inwrap"><input id="nName" name="spacename" type="text" autocomplete="off" placeholder="e.g. My flat…" maxlength="60" enterkeyhint="next"></div></div>
-      <div class="field"><label for="nArea">Neighbourhood</label><div class="inwrap"><input id="nArea" name="neighbourhood" type="text" autocomplete="off" placeholder="e.g. Navigli…" maxlength="60" enterkeyhint="done"></div><div class="hint">Only the neighbourhood, never the address.</div><div class="hint bad" id="nAreaWarn" hidden>That looks like an address. Just the neighbourhood is enough, for your privacy.</div></div>`;
+      <div class="field" style="margin-top:16px"><label for="nName">Name</label><div class="inwrap"><input id="nName" name="spacename" type="text" autocomplete="off" placeholder="My flat" maxlength="60" enterkeyhint="next"></div></div>
+      <div class="field"><label for="nArea">Neighbourhood</label><div class="inwrap"><input id="nArea" name="neighbourhood" type="text" autocomplete="off" placeholder="Navigli" maxlength="60" enterkeyhint="done"></div><div class="hint ih">${IC.lock}No street address</div><div class="hint bad ih" id="nAreaWarn" hidden>${IC.warn}Looks like an address. Neighbourhood only.</div></div>`;
     setBottom(`<button class="btn back" type="button" data-act="home">Cancel</button><button class="btn primary" type="button" data-act="create">Start</button>`);
   }
 
@@ -218,29 +250,41 @@
   }
   function chipsFor(path, opts, o = {}) {
     const v = getPath(cur, path);
-    return `<div class="chips${o.stack ? ' stack' : ''}${o.cls ? ' ' + o.cls : ''}" role="group"${o.labelledby ? ` aria-labelledby="${o.labelledby}"` : ''}>${opts.map(([label, val, small]) =>
-      `<button type="button" class="chip" data-set="${path}" data-val="${esc(val)}"${o.keep ? ' data-keep="1"' : ''} aria-pressed="${v != null && String(v) === String(val)}">${esc(label)}${small ? `<small>${esc(small)}</small>` : ''}</button>`).join('')}</div>`;
+    return `<div class="chips${o.stack ? ' stack' : ''}${o.cls ? ' ' + o.cls : ''}" role="group"${o.labelledby ? ` aria-labelledby="${o.labelledby}"` : ''}>${opts.map(([label, val, small, icon]) =>
+      `<button type="button" class="chip" data-set="${path}" data-val="${esc(val)}"${o.keep ? ' data-keep="1"' : ''} aria-pressed="${v != null && String(v) === String(val)}">${icon || ''}${esc(label)}${small ? `<small>${esc(small)}</small>` : ''}</button>`).join('')}</div>`;
   }
-  const HELP = {
-    L3: 'Sit there around midday with the lights off, and judge the room.',
-    L4: 'From your usual seat, looking out of the window.',
-    L6: 'Try it at night with the lights off.',
-    Q5: 'Talk on the phone in the main room for a minute.',
-    P4: 'Ask someone to listen from the next room while you talk normally.',
-    F2: 'For example: work, eating, sleeping, exercise, hobbies.',
-    C3: 'From where you sit most.',
-    CL3: 'Sit at a typical table in daylight.',
-    CL7: 'Think of the room after dark.',
-    CS3: 'Talk with someone across the table at a normal voice.',
-    CF1: 'Solo counter, two-person tables, group tables, lounge seats, outdoor seats: how many of these?',
+  // the questions as shown on the phone; the engine keeps the method's full wording for exports and the report
+  const SHORT = {
+    L3: 'How bright is it?', L4: 'Sky you can see from your seat', L5: 'Glare by day?', L6: 'Can you make it fully dark?', L7: 'Evening light comfortable?',
+    Q3: 'Street or neighbour noise by day?', Q4: 'Noise keeps you up at night?', Q5: 'Calls without raising your voice?',
+    P4: 'Can others hear your calls?', P1: 'Somewhere to be fully alone?', P2: 'A door between you and the others?', P3: 'Can people outside see in?', P5: 'Others sleeping in your room?',
+    F2: 'Activities in the main room', F3: 'Can you move the furniture yourself?', F4: 'Enough storage?', F5: 'Could it adapt if life changed?',
+    C1: 'Walk to the nearest park', C2: 'Food shop, pharmacy, transport ≤ 10 min', C3: 'Greenery you can see', C4: 'Outdoor space', C5: 'Neighbours you know by name',
+    CL3: 'How bright is it?', CL4: 'Seats that see outside', CL5: 'Glare at window tables?', CL6: 'Enough light to read?', CL7: 'Evening light comfortable?',
+    CS2: 'Sudden loud peaks?', CS3: 'Talk across the table?', CS4: 'Does it echo?', CS5: 'A quieter corner?', CS6: 'Music at the right level?',
+    CR2v: 'Seats with something behind?', CR3v: 'Can the next table hear you?', CR4v: 'Room to move?', CR5v: 'Seats away from door and queue?',
+    CF1: 'Kinds of seat', CF2: 'Join or move tables?', CF3: 'Comfortable to stay long?', CF4: 'Wheelchair and pram access?', CF5: 'Works all day?',
+    CC1: 'Transport ≤ 5 min, walkable street', CC2: 'Park or trees ≤ 5 min', CC3: 'Plants or natural materials?', CC4: 'Seats outside?', CC5: 'Open to the street?', CC6: 'Feels like a local place?',
   };
+  // shorter answer labels (same order and points as the engine)
+  const OPTS = {
+    F2: ['1–2, each its own place', '3, in zones', '3 or more, mixed'], P2: ['Yes', 'Curtain or partial', 'No'],
+    CS3: ['Easily', 'Some effort', 'Raised voices'], CR3v: ['No', 'A little', 'Easily'], CF2: ['Easily', 'Staff help', 'No'],
+  };
+  const HELP = {
+    L3: [IC.clock, 'Midday, lights off'], L6: [IC.moon, 'At night, lights off'], Q5: [IC.clock, 'Try a 1-minute call'],
+    P4: [IC.users, 'Someone listens next door'], P5: [IC.users, 'Partner doesn’t count'], F2: [IC.info, 'Work, eat, sleep, sport, hobbies'], C3: [IC.eye, 'From your usual seat'],
+    CL3: [IC.sun, 'Typical table, daylight'], CL7: [IC.moon, 'After dark'], CS2: [IC.info, 'Grinder, steam, crockery, music'], CS3: [IC.users, 'Normal voice'],
+    CF1: [IC.chair, 'Counter, 2-seat, group, lounge, outdoor'], CF3: [IC.info, 'Chair, socket, Wi-Fi'], CF4: [IC.info, 'Enter, sit, toilet'], CF5: [IC.clock, 'Morning, lunch, evening'],
+  };
+  const qLabel = (code, text) => SHORT[code] || text;
   function question(code, o = {}) {
     const P = prof(cur), all = [].concat(...PK.map(k => E.Q[P][k]));
     const def = all.find(q => q[0] === code); if (!def) return '';
-    const [, text, opts] = def, v = cur.answers[code];
-    const mapTag = cur.meta.mapFilled && cur.meta.mapFilled[code] != null && String(cur.meta.mapFilled[code]) === String(v) ? '<span class="tag map">From the map</span>' : '';
-    return `<div class="q${o.check ? ' check' : ''}"><div class="qt"><span id="qt-${code}">${esc(text)}</span>${mapTag}</div>${(o.help ?? HELP[code]) ? `<div class="qhelp">${o.help ?? HELP[code]}</div>` : ''}<div class="chips" role="group" aria-labelledby="qt-${code}">${opts.map(([label, pts]) =>
-      `<button type="button" class="chip" data-set="answers.${code}" data-val="${pts}" aria-pressed="${v !== undefined && String(v) === String(pts)}">${esc(label)}</button>`).join('')}</div></div>`;
+    const [, text, opts] = def, v = cur.answers[code], h = HELP[code];
+    const mapTag = cur.meta.mapFilled && cur.meta.mapFilled[code] != null && String(cur.meta.mapFilled[code]) === String(v) ? `<span class="tag map">${IC.map}Map</span>` : '';
+    return `<div class="q${o.check ? ' check' : ''}"><div class="qt"><span id="qt-${code}">${esc(qLabel(code, text))}</span>${mapTag}</div>${h ? `<div class="qhelp">${h[0]}${h[1]}</div>` : ''}<div class="chips" role="group" aria-labelledby="qt-${code}">${opts.map(([label, pts], j) =>
+      `<button type="button" class="chip" data-set="answers.${code}" data-val="${pts}" aria-pressed="${v !== undefined && String(v) === String(pts)}">${esc((OPTS[code] || [])[j] || label)}</button>`).join('')}</div></div>`;
   }
   function stepper(path, label, sub, o = {}) {
     const v = getPath(cur, path), min = o.min ?? 0, max = o.max ?? 30;
@@ -262,201 +306,219 @@
     setTop(`<button class="iconbtn" type="button" data-act="home" aria-label="Back to your spaces">${IC.back}</button><div class="grow where">${esc(cur.name || cur.code)}</div><button class="scorepill" type="button" data-act="result" aria-label="See the score so far" data-live="pill"></button>`);
     const prog = steps.map((x, j) => `<i class="${j < i ? 'done' : j === i ? 'now' : ''}"></i>`).join('');
     const body = (BUILD[prof(cur) + ':' + stepId] || BUILD[stepId])();
-    $('#main').innerHTML = `<div style="--k:${kVar(st.k)}"><div class="stepline"><span class="sw"></span><span>Step ${i + 1} of ${steps.length}</span></div><div class="progress" aria-hidden="true">${prog}</div>
-      <h1 class="h1">${st.title}</h1>${body}</div>`;
+    $('#main').innerHTML = `<div style="--k:${kVar(st.k)}"><div class="progress" aria-hidden="true">${prog}</div>
+      <div class="stephead"><span class="sic">${SIC[stepId]}</span><span><span class="stepline">Step ${i + 1} of ${steps.length}</span><h1 class="h1">${st.title}</h1></span></div>${body}</div>`;
     const next = steps[i + 1];
-    setBottom(`<button class="btn back" type="button" data-act="prev" aria-label="${i ? 'Previous step: ' + steps[i - 1].title : 'Back to your spaces'}">${IC.back.replace('<svg', '<svg style="width:20px;height:20px"')}</button>` +
-      (next ? `<button class="btn primary" type="button" data-act="next">Next: ${next.title}</button>` : `<button class="btn blue" type="button" data-act="result">See the score</button>`));
+    setBottom(`<button class="btn back" type="button" data-act="prev" aria-label="${i ? 'Previous step: ' + steps[i - 1].title : 'Back to your spaces'}">${IC.back}</button>` +
+      (next ? `<button class="btn primary" type="button" data-act="next" aria-label="Next: ${next.title}"><span class="nx"><small>Next</small>${next.title}</span>${IC.next}</button>` : `<button class="btn blue" type="button" data-act="result">${IC.chart}See the score</button>`));
     $$('input[data-bind]').forEach(inp => { if (inp.value.trim()) checkRange(inp.dataset.bind, inp.value.trim()); });   // coming back shows what still needs fixing
     live();
   }
   function rerenderStep() { const y = window.scrollY; renderStep(curStep); window.scrollTo(0, y); }
 
+  // a short line with an icon, used instead of paragraphs
+  const tip = (icon, text) => `<p class="tip">${icon}<span>${text}</span></p>`;
+  const tips = list => `<ul class="tips">${list.map(([icon, text]) => `<li>${icon}<span>${text}</span></li>`).join('')}</ul>`;
+  // weather and windows while measuring sound ("Dry, closed" means dry weather with the windows closed)
+  const wxField = id => `<div class="field"><span class="lbl" id="lb-${id}">Weather and windows</span>${chipsFor('answers.' + id, [['Dry, closed', 'dry-closed', '', IC.window], ['Dry, open', 'dry-open', '', IC.winopen], ['Rain', 'rain', '', IC.rain], ['Wind', 'wind', '', IC.wind]], { labelledby: 'lb-' + id })}
+    <button class="linkbtn ih" type="button" data-act="weather" data-w="${id}">${IC.cloud}<span>Check the weather</span></button></div>`;
+  const checkHead = () => `<h2 class="h2 ih">Check questions <span class="tag">Test</span></h2>${tip(IC.info, 'Only count if a measurement is missing')}`;
+  // the room seen from above: the window wall on top, width along it, depth away from it
+  const PLAN = `<svg class="plan" viewBox="0 0 132 100" aria-hidden="true" font-family="Arial, sans-serif" font-size="10" font-weight="700" text-anchor="middle">
+    <rect x="8" y="22" width="98" height="70" rx="1.5" fill="var(--card)" stroke="currentColor" stroke-width="1.8"/>
+    <path d="M36 22h42" stroke="var(--c-light)" stroke-width="5"/>
+    <path d="M8 10h29M77 10h29M8 6v8M106 6v8M120 22v19M120 73v19M116 22h8M116 92h8" stroke="currentColor" stroke-width="1.4" fill="none"/>
+    <text x="57" y="13.5" fill="currentColor">Width</text>
+    <text x="120" y="60.5" fill="currentColor" transform="rotate(90 120 57)">Depth</text>
+    <text x="57" y="36" fill="var(--t-light)" font-weight="400" font-size="9">window</text>
+  </svg>`;
+
+  // a window seen from inside: width, height and its height off the floor
+  const WINPLAN = `<svg class="plan" viewBox="0 0 132 100" aria-hidden="true" font-family="Arial, sans-serif" font-size="9" font-weight="700" text-anchor="middle">
+    <path d="M4 94h124" stroke="var(--muted)" stroke-width="1.4"/>
+    <rect x="40" y="14" width="52" height="36" rx="1" fill="var(--card)" stroke="var(--c-light)" stroke-width="2.4"/>
+    <path d="M66 14v36" stroke="var(--c-light)" stroke-width="1.6"/>
+    <path d="M40 6h52M40 2v8M92 2v8M108 14v36M104 14h8M104 50h8M24 50v44M20 50h8" stroke="currentColor" stroke-width="1.2" fill="none"/>
+    <g fill="currentColor" paint-order="stroke" stroke="var(--paper)" stroke-width="4" stroke-linejoin="round">
+      <text x="66" y="9">Width</text>
+      <text x="108" y="35" transform="rotate(90 108 32)">Height</text>
+      <text x="24" y="75" transform="rotate(-90 24 72)">Off floor</text>
+    </g>
+  </svg>`;
+
   const BUILD = {
     // ---- Who lives here (homes and single rooms) ----
     who() {
       const isRoom = cur.type === 'room';
-      return `<p class="lead">${isRoom ? 'Count everyone who lives in the flat, you included.' : 'Count everyone who normally lives here.'} A couple counts once. Teenagers are counted by sex, because two of the same sex can share a room.</p>
-        <button class="btn quiet block" type="button" data-act="alone" style="margin-bottom:12px">${isRoom ? 'I’d score it as if I lived alone' : 'I live alone'}</button>
+      return `${tip(IC.info, isRoom ? 'Everyone in the flat, you included' : 'Everyone who lives here, you included')}
+        <button class="btn quiet block" type="button" data-act="alone" style="margin-bottom:12px">${IC.check}${isRoom ? 'Score it as if I lived alone' : 'I live alone'}</button>
         <div class="panel">
-          ${stepper('hh.c', 'Couples', 'Each couple is 2 people')}
+          ${stepper('hh.c', 'Couples', '2 people each')}
           ${stepper('hh.a', 'Other adults', '18 or over')}
-          ${stepper('hh.g', 'Girls aged 12–17')}
-          ${stepper('hh.b', 'Boys aged 12–17')}
-          ${stepper('hh.k', 'Children under 12')}
+          ${stepper('hh.g', 'Girls', '12–17')}
+          ${stepper('hh.b', 'Boys', '12–17')}
+          ${stepper('hh.k', 'Children', 'Under 12')}
         </div>
         <div class="calc" data-live="hh"></div>
-        ${isRoom ? `<h2 class="h2" id="lb-rp">People sleeping in your room</h2>${chipsFor('roomPeople', [['Just me', '1'], ['Two of us', '2']], { labelledby: 'lb-rp' })}
-          <p class="small muted">The legal minimum for a bedroom is 9 m² for one person and 14 m² for two.</p>` : ''}`;
+        ${isRoom ? `<h2 class="h2" id="lb-rp">Sleeping in your room</h2>${chipsFor('roomPeople', [['Just me', '1'], ['Two', '2']], { labelledby: 'lb-rp' })}
+          ${tip(IC.info, 'Legal minimum: 9 m² for one, 14 m² for two')}` : ''}`;
     },
     // ---- The main room ----
     room() {
       const P = prof(cur), isRoom = cur.type === 'room';
-      const rt = P === 'home' && !isRoom ? `<div class="field"><span class="lbl" id="lb-rt">Which room is this?</span>${chipsFor('room.type', [['Living room', 'living'], ['Bedroom', 'bedroom'], ['Kitchen with dining', 'kitchen'], ['One-room flat', 'oneroom']], { labelledby: 'lb-rt', keep: true })}<div class="hint">The one you spend most of the day in.</div></div>` : '';
-      return `<p class="lead">${P === 'cafe' ? 'Measure the main seating room.' : isRoom ? 'Measure your room.' : 'Measure the room you spend most of the day in.'} Wall to wall at floor level, as if the room were empty.</p>
-        <details class="how"><summary>How to measure</summary><ol>
-          <li><b>Depth</b>: from the wall with the main window straight across to the opposite wall.</li>
-          <li><b>Width</b>: along the wall with the main window.</li>
-          <li>L-shaped room: split it into two rectangles and add up the areas; use the part with the window for depth and width.</li>
-          <li>A tape measure or a laser measure works. Your phone’s Measure app is fine for a first go.</li></ol></details>
-        ${rt}
+      const rt = P === 'home' && !isRoom ? `<div class="field"><span class="lbl" id="lb-rt">The room you use most</span>${chipsFor('room.type', [['Living room', 'living'], ['Bedroom', 'bedroom'], ['Kitchen-diner', 'kitchen'], ['Studio flat', 'oneroom']], { labelledby: 'lb-rt', keep: true })}</div>` : '';
+      return `${rt}
+        <div class="planrow">${PLAN}${tips([[IC.ruler, 'Wall to wall, at floor level'], [IC.window, 'Depth starts at the window wall'], [IC.help, 'L-shaped? Add two rectangles']])}</div>
         <div class="grid2">${numField('room.depth', 'Depth', { unit: 'm', ph: '0.00' })}${numField('room.width', 'Width', { unit: 'm', ph: '0.00' })}</div>
-        ${numField('room.area', 'Floor area', { unit: 'm²', ph: 'depth × width', hint: 'Fills in from depth × width. Change it if the room isn’t a rectangle.' })}
-        ${numField('room.ceil', 'Ceiling height', { unit: 'm', ph: '2.70', hint: 'Leave empty to use 2.70 m.' })}
-        <div class="field"><span class="lbl" id="lb-refl">Colour of walls and ceiling</span>${chipsFor('room.refl', [['Light or white', '0.5'], ['Dark, or dark wood', '0.3']], { labelledby: 'lb-refl', keep: true })}</div>
+        ${numField('room.area', 'Floor area', { unit: 'm²', ph: 'depth × width', hint: 'Fills in by itself. Change it if the room isn’t a rectangle.' })}
+        ${numField('room.ceil', 'Ceiling height', { unit: 'm', ph: '2.70', hint: 'Empty = 2.70 m' })}
+        <div class="field"><span class="lbl" id="lb-refl">Walls and ceiling</span>${chipsFor('room.refl', [['Light', '0.5'], ['Dark', '0.3']], { labelledby: 'lb-refl', keep: true })}</div>
         <div class="calc" data-live="roomcalc"></div>`;
     },
     // ---- Windows ----
     windows() {
       const ws = cur.windows && cur.windows.length ? cur.windows : (cur.windows = [{}]);
-      return `<p class="lead">Every window and glass door in ${prof(cur) === 'cafe' ? 'the seating room' : 'this room'}. Measure the part that opens, inside the frame.</p>
-        ${ws.map((w, i) => `<div class="wincard"><div class="hd"><span>${ws.length > 1 ? 'Window ' + (i + 1) : 'Window'}</span>${ws.length > 1 ? `<button class="linkbtn" type="button" data-act="delwin" data-i="${i}" aria-label="Remove window ${i + 1}">Remove</button>` : ''}</div>
+      return `<div class="planrow">${WINPLAN}${tips([[IC.plus, 'Every window and glass door'], [IC.ruler, 'Inside the frame'], [IC.info, 'Off floor empty = 0.90 m'], [IC.door, 'Balcony door = 0']])}</div>
+        ${ws.map((w, i) => `<div class="wincard"><div class="hd"><span class="ih">${IC.window}${ws.length > 1 ? 'Window ' + (i + 1) : 'Window'}</span>${ws.length > 1 ? `<button class="iconbtn sm" type="button" data-act="delwin" data-i="${i}" aria-label="Remove window ${i + 1}">${IC.trash}</button>` : ''}</div>
           <div class="grid3">
             <div><label for="f-windows-${i}-w">Width</label><div class="inwrap"><input id="f-windows-${i}-w" name="win${i}w" data-bind="windows.${i}.w" type="text" inputmode="decimal" autocomplete="off" placeholder="m" value="${esc(w.w ?? '')}"></div></div>
             <div><label for="f-windows-${i}-h">Height</label><div class="inwrap"><input id="f-windows-${i}-h" name="win${i}h" data-bind="windows.${i}.h" type="text" inputmode="decimal" autocomplete="off" placeholder="m" value="${esc(w.h ?? '')}"></div></div>
             <div><label for="f-windows-${i}-s">Off floor</label><div class="inwrap"><input id="f-windows-${i}-s" name="win${i}s" data-bind="windows.${i}.s" type="text" inputmode="decimal" autocomplete="off" placeholder="0.90" value="${esc(w.s ?? '')}"></div></div>
           </div><div class="hint bad" data-warn="windows.${i}" hidden></div></div>`).join('')}
-        ${ws.length < 6 ? `<button class="btn quiet block" type="button" data-act="addwin">${IC.plus}Add another window</button>` : ''}
-        <p class="small muted">“Off floor” is the height from the floor to the bottom of the opening. A French or balcony door starts at 0. Leave it empty for 0.90 m.</p>
+        ${ws.length < 6 ? `<button class="btn quiet block" type="button" data-act="addwin" style="margin-bottom:12px">${IC.plus}Add a window</button>` : ''}
         <div class="calc" data-live="wincalc"></div>`;
     },
     // ---- Outside ----
     outside() {
       const dirRes = cur.dir ? `${cur.dir}${cur.dirMeasured && cur.dirDeg != null ? ` ${cur.dirDeg}°` : ''}` : '';
-      const ob = cur.skyEl != null ? `${cur.skyEl}°` : cur.obst ? OBST_TXT[cur.obst].split(' ')[0] : '';
-      return `<p class="lead">Which way the main window faces, and how much of the sky the buildings or trees opposite block. Trees count as blocking all year.</p>
-        <h2 class="h2">Direction</h2>
-        ${toolBtn('compass', IC.compass, cur.dir ? DIRS[cur.dir] : 'Measure with the compass', cur.dirMeasured ? 'Measured with the compass' : cur.dir ? 'Picked by hand' : 'Stand at the window, phone flat, top edge pointing out', dirRes, 'light')}
-        <details class="how"${cur.dir && !cur.dirMeasured ? ' open' : ''}><summary>Or pick it by hand</summary>
-          <div class="dirgrid" role="group" aria-label="Direction the main window faces">${['NW', 'N', 'NE', 'W', '', 'E', 'SW', 'S', 'SE'].map(d => d ? `<button type="button" class="chip" data-set="dir" data-val="${d}" aria-pressed="${cur.dir === d}" aria-label="${DIRS[d]}">${d}</button>` : '<span class="c">Faces</span>').join('')}</div></details>
-        <h2 class="h2">The sky outside</h2>
-        ${toolBtn('sky', IC.sky, cur.skyEl != null ? OBST_TXT[E.bandFromElevation(cur.skyEl)] : 'Measure with the camera', cur.skyEl != null ? `Rooftops ${cur.skyEl}° above eye level` : 'Tilt the phone until the line touches the rooftops', ob && cur.skyEl != null ? ob : '', 'light')}
-        <details class="how"${cur.obst && cur.skyEl == null ? ' open' : ''}><summary>Or count fists</summary>
-          <p>Stand at the middle of the window. Stretch your arm out with a closed fist (one fist is about 10°) and count fists from eye level up to the rooftops opposite.</p>
-          <div class="chips stack sky" role="group" aria-label="What blocks the sky">${[['open', 'Under 1 fist'], ['low', '1–2 fists'], ['half', 'About 3 fists'], ['most', '4 fists or more']].map(([v, sm]) =>
+      return `<h2 class="h2 first">Direction</h2>
+        ${toolBtn('compass', IC.compass, cur.dir ? DIRS[cur.dir] : 'Use the compass', cur.dirMeasured ? 'Measured' : cur.dir ? 'Picked by hand' : 'At the window, phone flat', dirRes, 'light')}
+        <details class="how"${cur.dir && !cur.dirMeasured ? ' open' : ''}><summary>${IC.hand}Pick it by hand</summary>
+          <div class="dirgrid" role="group" aria-label="Direction the main window faces">${['NW', 'N', 'NE', 'W', '', 'E', 'SW', 'S', 'SE'].map(d => d ? `<button type="button" class="chip" data-set="dir" data-val="${d}" aria-pressed="${cur.dir === d}" aria-label="${DIRS[d]}">${d}</button>` : `<span class="c">${IC.window}</span>`).join('')}</div></details>
+        <h2 class="h2">Sky</h2>
+        ${toolBtn('sky', IC.sky, cur.skyEl != null ? OBST_TXT[E.bandFromElevation(cur.skyEl)] : 'Use the camera', cur.skyEl != null ? 'Measured' : 'Tilt up to the rooftops opposite', cur.skyEl != null ? `${cur.skyEl}°` : '', 'light')}
+        <details class="how"${cur.obst && cur.skyEl == null ? ' open' : ''}><summary>${IC.hand}Count fists</summary>
+          ${tips([[IC.hand, 'Arm out, closed fist: 1 fist ≈ 10°'], [IC.sky, 'Count from eye level to the rooftops'], [IC.tree, 'Trees count too']])}
+          <div class="chips stack sub" role="group" aria-label="What blocks the sky">${[['open', 'Under 1 fist'], ['low', '1–2 fists'], ['half', 'About 3 fists'], ['most', '4 fists or more']].map(([v, sm]) =>
             `<button type="button" class="chip" data-set="obst" data-val="${v}" aria-pressed="${cur.skyEl == null && cur.obst === v}">${OBST_TXT[v]}<small>${sm}</small></button>`).join('')}</div></details>
         <div class="calc" data-live="lightcalc"></div>`;
     },
     // ---- Light questions ----
     light() {
       const P = prof(cur);
-      return `<p class="lead">${P === 'cafe' ? 'Answer from a typical table in daylight.' : 'Answer for where you sit most, on a typical day.'}</p>
+      return `${tip(IC.eye, P === 'cafe' ? 'From a typical table, by day' : 'From where you sit most')}
         ${E.Q[P].light.map(q => question(q[0])).join('')}`;
     },
     // ---- Quiet (homes) ----
     'home:quiet'() {
       const a = cur.answers, full = a.NMODE === 'full';
-      return `<p class="lead">Two short readings with the phone’s microphone, one by day in the main room and one at night where you sleep, plus three questions.</p>
-        <div class="panel"><h3>By day</h3><p class="sub">Between 07:00 and 23:00. Windows as you usually keep them by day.</p>
-          <div class="field"><span class="lbl" id="lb-wxd">Weather and windows right now</span>${chipsFor('answers.WXD', [['Dry, windows closed', 'dry-closed'], ['Dry, windows open', 'dry-open'], ['Raining', 'rain'], ['Windy', 'wind']], { labelledby: 'lb-wxd' })}
-          <button class="linkbtn" type="button" data-act="weather" data-w="WXD">${'Check the weather for me'}</button></div>
+      return `<div class="panel"><h3 class="ih">${IC.sun}By day</h3><p class="sub">07:00–23:00, in the main room</p>
+          ${wxField('WXD')}
           ${toolBtn('sound-day', IC.mic, 'Measure 30 seconds', 'Phone on a table, everyone silent', a.Q1 ? nf(num(a.Q1)) + ' dB' : '', 'quiet')}
-          ${numField('answers.Q1', 'Or type a reading from another app', { unit: 'dB(A)', ph: 'average', hint: 'The 30-second average (LAeq). Below 30, type 30.' })}
+          ${numField('answers.Q1', 'Or type a reading', { unit: 'dB(A)', ph: 'average', hint: '30-second average. Under 30? Type 30.' })}
         </div>
-        <div class="panel"><h3>At night</h3><p class="sub">After 23:00, where you sleep, windows as you sleep.</p>
-          <div class="field"><span class="lbl" id="lb-wxn">Weather and windows tonight</span>${chipsFor('answers.WXN', [['Dry, windows closed', 'dry-closed'], ['Dry, windows open', 'dry-open'], ['Raining', 'rain'], ['Windy', 'wind']], { labelledby: 'lb-wxn' })}
-          <button class="linkbtn" type="button" data-act="weather" data-w="WXN">Check the weather for me</button></div>
-          ${toolBtn('sound-night', IC.moon, 'Measure the night', 'Whole night on charge, or 10 minutes', a.QN1 ? nf(num(a.QN1)) + ' dB' : '', 'quiet')}
-          <div class="field"><span class="lbl" id="lb-nm">Length of the night reading</span>${chipsFor('answers.NMODE', [['Whole night', 'full'], ['10 minutes', 'short']], { labelledby: 'lb-nm' })}</div>
-          ${numField('answers.QN1', 'Night average', { unit: 'dB(A)', ph: 'average' })}
-          ${full ? numField('answers.QN2', 'Times it went above 45 dB(A)', { unit: 'times', ph: 'count', mode: 'numeric', hint: 'Spikes less than 3 seconds apart count as one. Only scored for a whole night.' }) : ''}
+        <div class="panel"><h3 class="ih">${IC.moon}At night</h3><p class="sub">After 23:00, where you sleep</p>
+          ${wxField('WXN')}
+          ${toolBtn('sound-night', IC.moon, 'Measure the night', 'On charge, all night or 10 minutes', a.QN1 ? nf(num(a.QN1)) + ' dB' : '', 'quiet')}
+          <div class="field"><span class="lbl" id="lb-nm">How long</span>${chipsFor('answers.NMODE', [['All night', 'full', '', IC.moon], ['10 minutes', 'short', '', IC.clock]], { labelledby: 'lb-nm' })}</div>
+          ${numField('answers.QN1', 'Or type a reading', { unit: 'dB(A)', ph: 'average' })}
+          ${full ? numField('answers.QN2', 'Times above 45 dB(A)', { unit: 'times', ph: 'count', mode: 'numeric', hint: 'All night only. Peaks under 3 s apart count once.' }) : ''}
         </div>
         ${['Q3', 'Q4', 'Q5'].map(c => question(c)).join('')}`;
     },
     // ---- Sound (cafés) ----
     'cafe:quiet'() {
       const a = cur.answers;
-      return `<p class="lead">Measure at the busiest time from a typical table, then answer from that table.</p>
-        <div class="field"><span class="lbl" id="lb-atmo">The atmosphere the café is going for</span>${chipsFor('answers.CS0', [['Calm (up to 59 dB)', 'calm'], ['Balanced (59–65 dB)', 'balanced'], ['Lively (65–71 dB)', 'lively']], { labelledby: 'lb-atmo', keep: true })}<div class="hint">Ask the owner if you can. A café scores best when its sound matches what it is going for.</div></div>
+      return `<div class="field"><span class="lbl" id="lb-atmo">The atmosphere it’s going for</span>${chipsFor('answers.CS0', [['Calm', 'calm', 'up to 59 dB'], ['Balanced', 'balanced', '59–65 dB'], ['Lively', 'lively', '65–71 dB']], { labelledby: 'lb-atmo', keep: true, cls: 'sub' })}
+          <div class="hint ih">${IC.users}Ask the owner if you can</div></div>
         <div class="panel">
-          <div class="field"><span class="lbl" id="lb-wxd">Weather right now</span>${chipsFor('answers.WXD', [['Dry, windows closed', 'dry-closed'], ['Dry, windows open', 'dry-open'], ['Raining', 'rain'], ['Windy', 'wind']], { labelledby: 'lb-wxd' })}
-          <button class="linkbtn" type="button" data-act="weather" data-w="WXD">Check the weather for me</button></div>
-          ${toolBtn('sound-cafe', IC.mic, 'Measure 30 seconds', 'At a typical table, at the busiest time', a.CS1 ? nf(num(a.CS1)) + ' dB' : '', 'quiet')}
-          ${numField('answers.CS1', 'Or type a reading from another app', { unit: 'dB(A)', ph: 'average' })}
+          ${wxField('WXD')}
+          ${toolBtn('sound-cafe', IC.mic, 'Measure 30 seconds', 'Typical table, busiest time', a.CS1 ? nf(num(a.CS1)) + ' dB' : '', 'quiet')}
+          ${numField('answers.CS1', 'Or type a reading', { unit: 'dB(A)', ph: 'average' })}
         </div>
         ${['CS2', 'CS3', 'CS4', 'CS5', 'CS6'].map(c => question(c)).join('')}`;
     },
     // ---- Privacy (homes) ----
     'home:privacy'() {
       const a = cur.answers, H = E.household(cur), alone = H.people === 1;
-      return `<p class="lead">Privacy is measured from the plan of the home. Only one thing is a question.</p>
-        ${!H.known ? `<div class="flag check">${IC.info}<span>Step 1, Who lives here, is empty, so this counts one person and gives rooms and doors full marks. <button class="linkbtn" type="button" data-goto="who">Fill in step 1</button></span></div>`
-          : alone ? `<div class="flag note">${IC.info}<span>You live alone, so rooms and doors score full marks. Skip to the facing building.</span></div>` : ''}
-        <div class="panel"><h3>Rooms and doors</h3>
-          <details class="how" style="margin:6px 0 10px"><summary>What counts as a room</summary><p>Every room of at least 4 m² and over 2 m high: bedrooms, living and dining rooms, and the kitchen. Leave the kitchen out only if it is used just for cooking. Bathrooms, toilets, corridors, utility rooms, lobbies, verandas and rooms used only for work don’t count.</p></details>
-          ${stepper('answers.ROOMS', 'Rooms in the home', 'Counted as above', { min: 1 })}
-          ${stepper('answers.BEDD', 'Bedrooms with a door that closes')}
-          ${stepper('answers.BEDC', 'Bedrooms closed only by a curtain or sliding panel')}
-          <div class="field" style="margin-top:12px"><span class="lbl" id="lb-walk">Do you have to cross a bedroom to reach another room, the bathroom or the front door?</span>${yn('answers.WALK', 'lb-walk')}</div>
+      return `${!H.known ? `<div class="flag check">${IC.users}<span>Who lives here is empty, so 1 person is counted. <button class="linkbtn" type="button" data-goto="who">Fill in step 1</button></span></div>`
+          : alone ? `<div class="flag note">${IC.check}<span>You live alone: rooms and doors get full marks.</span></div>` : ''}
+        <div class="panel"><h3 class="ih">${IC.door}Rooms and doors</h3>
+          <details class="how" style="margin:6px 0 10px"><summary>${IC.help}What counts as a room?</summary>
+            ${tips([[IC.check, 'Bedrooms, living and dining rooms, the kitchen'], [IC.ruler, 'At least 4 m² and over 2 m high'], [IC.x, 'Not: bathroom, toilet, hall, storage, work-only room, a kitchen used only for cooking']])}</details>
+          ${stepper('answers.ROOMS', 'Rooms', '', { min: 1 })}
+          ${stepper('answers.BEDD', 'Bedrooms with a door')}
+          ${stepper('answers.BEDC', 'Bedrooms with only a curtain', 'or a sliding panel')}
+          <div class="field" style="margin-top:12px"><span class="lbl" id="lb-walk">Do you cross a bedroom to reach another room, the bathroom or the front door?</span>${yn('answers.WALK', 'lb-walk')}</div>
         </div>
-        <div class="panel"><h3>The building opposite</h3>
-          ${toolBtn('map', IC.map, 'Measure it on the map', 'Tap your window, then the wall opposite', a.ODIST ? nf(num(a.ODIST), 0) + ' m' : '', 'privacy')}
-          ${numField('answers.ODIST', 'Distance to the facing building', { unit: 'm', ph: '30 if none within 30 m', hint: 'Straight out of the main window, up to 45° to either side.' })}
-          ${stepper('answers.OFLOOR', 'Floor of the main room', 'Ground and raised ground = 0', { min: 0, max: 60 })}
-          ${a.OFLOOR === '0' ? `<div class="field" style="margin-top:12px"><span class="lbl" id="lb-ost">Does a window face a street, square or public path?</span>${yn('answers.OSTREET', 'lb-ost')}</div>` : ''}
-          <div class="field" style="margin-top:12px"><span class="lbl" id="lb-ofr">Do the overlooked windows have frosted glass or film, or a sheer curtain you keep closed?</span>${yn('answers.OFROST', 'lb-ofr')}</div>
+        <div class="panel"><h3 class="ih">${IC.sky}Building opposite</h3>
+          ${toolBtn('map', IC.map, 'Measure on the map', 'Tap your window, then the wall opposite', a.ODIST ? nf(num(a.ODIST), 0) + ' m' : '', 'privacy')}
+          ${numField('answers.ODIST', 'Or type the distance', { unit: 'm', ph: '30 = nothing near', hint: 'Straight out of the main window, up to 45° to each side' })}
+          ${stepper('answers.OFLOOR', 'Floor of the main room', 'Ground floor = 0', { min: 0, max: 60 })}
+          ${a.OFLOOR === '0' ? `<div class="field" style="margin-top:12px"><span class="lbl" id="lb-ost">Does a window face a street or public path?</span>${yn('answers.OSTREET', 'lb-ost')}</div>` : ''}
+          <div class="field" style="margin-top:12px"><span class="lbl" id="lb-ofr">Frosted glass, film or a closed sheer curtain on the overlooked windows?</span>${yn('answers.OFROST', 'lb-ofr')}</div>
         </div>
         ${question('P4')}
         <div class="calc" data-live="privcalc"></div>
-        <details class="how"><summary>Check questions (for the test)</summary>
-          <p>Answer these as if there were no measurements. They are kept next to the measurements so we can see whether the two agree, and only count if a measurement is missing.</p></details>
+        ${checkHead()}
         ${['P1', 'P2', 'P3', 'P5'].map(c => question(c, { check: true })).join('')}`;
     },
     // ---- Refuge (cafés) ----
     'cafe:privacy'() {
-      return `<p class="lead">Count and measure with the tables and chairs where they normally stand.</p>
-        <div class="grid2">${numField('seats', 'Seats', { mode: 'numeric', ph: 'count' })}${numField('seatArea', 'Seating floor', { unit: 'm²', ph: 'tables + aisles' })}</div>
-        <p class="small muted" style="margin-top:-4px">Seating floor: tables, chairs and the aisles between them, not the counter, kitchen or toilets.</p>
-        ${numField('answers.CR2N', 'Seats with a wall, banquette back or tall furniture within 0.6 m behind', { mode: 'numeric', ph: 'count' })}
-        ${numField('answers.CR3G', 'Typical gap between neighbouring tables, edge to edge', { unit: 'm', ph: 'middle value' })}
-        ${numField('answers.CR4W', 'Narrowest aisle from the entrance to the counter and toilets', { unit: 'm', ph: 'clear width' })}
-        ${numField('answers.CR5N', 'Seats at least 2 m from the door and the queue', { mode: 'numeric', ph: 'count' })}
+      return `${tip(IC.chair, 'Tables and chairs where they normally stand')}
+        <div class="grid2">${numField('seats', 'Seats', { mode: 'numeric', ph: 'count' })}${numField('seatArea', 'Seating floor', { unit: 'm²', ph: 'area' })}</div>
+        ${tip(IC.info, 'Seating floor: tables, chairs and aisles. Not the counter, kitchen or toilets.')}
+        ${numField('answers.CR2N', 'Seats with the back covered', { mode: 'numeric', ph: 'count', hint: 'A wall, banquette back or tall furniture within 0.6 m behind' })}
+        ${numField('answers.CR3G', 'Gap between tables', { unit: 'm', ph: 'typical', hint: 'Edge to edge' })}
+        ${numField('answers.CR4W', 'Narrowest aisle', { unit: 'm', ph: 'clear width', hint: 'Entrance → counter → toilets' })}
+        ${numField('answers.CR5N', 'Seats 2 m or more from the door and queue', { mode: 'numeric', ph: 'count' })}
         <div class="calc" data-live="crcalc"></div>
-        <details class="how"><summary>Check questions (for the test)</summary><p>Answer from a typical table. They are kept next to the measurements and only count if a measurement is missing.</p></details>
+        ${checkHead()}
         ${['CR2v', 'CR3v', 'CR4v', 'CR5v'].map(c => question(c, { check: true })).join('')}`;
     },
     // ---- Space (homes) ----
     'home:space'() {
       const isRoom = cur.type === 'room', one = cur.layout === 'one';
-      return `<p class="lead">${isRoom ? 'Your room is compared with the legal minimum for a bedroom.' : 'The home is compared with the Italian legal minimum for the people living here.'}</p>
-        ${isRoom ? '' : `<div class="field"><span class="lbl" id="lb-lay">Layout</span>${chipsFor('layout', [['Several rooms', 'multi'], ['One-room flat', 'one']], { labelledby: 'lb-lay', keep: true })}</div>
-        ${one ? numField('totArea', 'Total floor area, bathroom included', { unit: 'm²', ph: (cur.room && cur.room.area) ? String(cur.room.area) : '', hint: 'Leave empty to use the main room’s area.' })
-              : numField('habArea', 'Bedrooms + living room + kitchen', { unit: 'm²', ph: 'add them up', hint: 'Measure each wall to wall and add them up. Bathrooms, corridors and storage don’t count.' })}`}
+      return `${tip(IC.ruler, isRoom ? 'Compared with the legal minimum for a bedroom' : 'Compared with the Italian legal minimum')}
+        ${isRoom ? '' : `<div class="field"><span class="lbl" id="lb-lay">Layout</span>${chipsFor('layout', [['Several rooms', 'multi'], ['Studio flat', 'one']], { labelledby: 'lb-lay', keep: true })}</div>
+        ${one ? numField('totArea', 'Total floor area', { unit: 'm²', ph: (cur.room && cur.room.area) ? String(cur.room.area) : '', hint: 'Bathroom included. Empty = the main room’s area.' })
+              : numField('habArea', 'Bedrooms + living room + kitchen', { unit: 'm²', ph: 'add them up', hint: 'Not the bathroom, hall or storage' })}`}
         <div class="calc" data-live="spacecalc"></div>
         ${['F2', 'F3', 'F4', 'F5'].map(c => question(c)).join('')}`;
     },
-    'cafe:space'() { return `<p class="lead">How many ways the café can be used.</p>${E.Q.cafe.flex.map(q => question(q[0])).join('')}`; },
+    'cafe:space'() { return `${E.Q.cafe.flex.map(q => question(q[0])).join('')}`; },
     // ---- Connection ----
     conn() {
       const P = prof(cur), nb = cur.meta.nearby;
-      return `<p class="lead">${P === 'cafe' ? 'The street around the café and the life inside it.' : 'Parks, shops and transport within a walk, and the life around you.'}</p>
-        ${toolBtn('nearby', IC.pin, nb ? 'Look again' : 'Find what’s nearby', nb ? 'From OpenStreetMap, walking times estimated' : 'Uses your location once, then OpenStreetMap', '', 'conn')}
+      return `${toolBtn('nearby', IC.pin, nb ? 'Look again' : 'Find what’s nearby', nb ? 'From OpenStreetMap' : 'Uses your location once', '', 'conn')}
         <div data-live="nearby"></div>
         ${E.Q[P].conn.map(q => question(q[0])).join('')}`;
     },
   };
 
   // ---------- Live panels ----------
+  // one line of a calculation: a tick when it passes, a cross when it fails
+  const ln = (html, ok) => `<div class="l${ok === true ? ' ok' : ok === false ? ' bad' : ''}">${ok === true ? IC.check : ok === false ? IC.x : ''}<span>${html}</span></div>`;
   const LIVE = {
     pill(sc) { return `${bloom(sc.res, 32, { stroke: 5, gap: 2 })}<b>${esc(totalText(sc))}</b><span>score</span>`; },
     hh(sc) {
       const H = E.household(cur);
-      if (!H.known) return 'Add the people above.';
-      return `<div class="l"><b>${H.people} ${H.people === 1 ? 'person' : 'people'}</b> ${H.people === 1 ? 'lives' : 'live'} here.</div>` +
-        (H.people > 1 ? `<div class="l">The EU (Eurostat) says this household needs at least <b>${H.minRooms} rooms</b>: ${H.bedsNeeded} bedroom${H.bedsNeeded === 1 ? '' : 's'} and 1 shared room.</div>` : '');
+      if (!H.known) return ln('Add the people above');
+      return ln(`<b>${H.people} ${H.people === 1 ? 'person' : 'people'}</b>`) +
+        (H.people > 1 ? ln(`Needs <b>${H.minRooms} rooms</b>: ${H.bedsNeeded} bedroom${H.bedsNeeded === 1 ? '' : 's'} + 1 shared <span class="muted">(EU)</span>`) : '');
     },
     roomcalc(sc) {
       const r = sane(cur).room || {}, d = num(r.depth), w = num(r.width), a = num(r.area);   // only the values that count
       const out = [];
-      if (a) out.push(`<div class="l">Floor area <b>${nf(a, 2)} m²</b>${d && w && Math.abs(d * w - a) > 0.05 ? ` (depth × width is ${nf(d * w, 2)} m²)` : ''}</div>`);
-      if (d && (w || (a && d))) { const ww = w || a / d; out.push(`<div class="l">The room is <b>${nf(d / ww, 2)}×</b> as deep as it is wide.</div>`); }
-      return out.join('') || 'Enter the depth and width.';
+      if (a) out.push(ln(`Floor area <b>${nf(a, 2)} m²</b>${d && w && Math.abs(d * w - a) > 0.05 ? ` <span class="muted">(depth × width ${nf(d * w, 2)} m²)</span>` : ''}`));
+      if (d && (w || (a && d))) { const ww = w || a / d; out.push(ln(`<b>${nf(d / ww, 2)}×</b> as deep as wide`)); }
+      return out.join('') || ln('Enter the depth and width');
     },
     wincalc(sc) {
       const lc = sc.lc, home = prof(cur) === 'home';
-      if (lc.ratio == null) return lc.open ? 'Enter the room’s floor area (previous step) to compare.' : 'Enter at least one window.';
-      return `<div class="l">Window opening <b>${nf(lc.open, 2)} m²</b>, that is <b>${nf(lc.ratio)}%</b> of the floor.</div>` +
-        (home ? `<div class="l ${lc.ratio >= 12.5 ? 'ok' : 'bad'}">${lc.ratio >= 12.5 ? 'Meets' : 'Below'} the Italian legal minimum of 1/8 (12.5%).</div>` : '');
+      if (lc.ratio == null) return ln(lc.open ? 'Add the floor area (step before) to compare' : 'Enter at least one window');
+      return ln(`Glass <b>${nf(lc.open, 2)} m²</b> = <b>${nf(lc.ratio)}%</b> of the floor`) +
+        (home ? ln('Legal minimum 1/8 (12.5%)', lc.ratio >= 12.5) : '');
     },
     lightcalc(sc) { return lightCalcHtml(sc); },
     privcalc(sc) { return privCalcHtml(sc); },
@@ -474,38 +536,38 @@
   function lightCalcHtml(sc) {
     const lc = sc.lc, home = sc.P === 'home', L = [];
     if (lc.adf != null) {
-      L.push(`<div class="l">Average daylight factor <b>${nfx(lc.adf, 2)}%</b> <span class="muted">(θ ${nf(lc.theta, 0)}°, room surfaces ${nf(lc.A, 1)} m²)</span></div>`);
-      if (home) L.push(`<div class="l ${lc.adf >= 2 ? 'ok' : 'bad'}">${lc.adf >= 2 ? 'Meets' : 'Below'} the Italian legal 2%.</div>`);
-      else L.push(`<div class="l ${lc.adf >= 1.8 ? 'ok' : 'bad'}">${lc.adf >= 1.8 ? 'Meets' : 'Below'} the European minimum of 1.8% (EN 17037).</div>`);
-      L.push(`<div class="l ${lc.depthFail ? 'bad' : 'ok'}">Room-depth test ${nf(lc.depthLHS, 2)} against a limit of ${nf(lc.depthLimit, 2)}: ${lc.depthFail ? 'the back of the room is underlit' : 'passes'}.</div>`);
-    } else if (lc.ratio != null) L.push(`<div class="l">Add the room’s depth and the sky outside for the full daylight calculation.</div>`);
-    if (lc.direct != null) L.push(`<div class="l">Direct sun on the window <b>${nf(lc.direct, 0)} kWh/m² a year</b> <span class="muted">(Milan, after what blocks it)</span></div>`);
-    if (lc.ob && lc.ob.measured) L.push(`<div class="l muted">Sky measured with the camera: rooftops ${nf(lc.ob.el, 0)}° above eye level.</div>`);
-    return L.join('') || 'Fill in the room, its windows and the view to see the daylight calculation.';
+      L.push(ln(`Daylight factor <b>${nfx(lc.adf, 2)}%</b> <span class="muted">(θ ${nf(lc.theta, 0)}°, surfaces ${nf(lc.A, 1)} m²)</span>`));
+      if (home) L.push(ln('Legal minimum 2%', lc.adf >= 2));
+      else L.push(ln('European minimum 1.8% (EN 17037)', lc.adf >= 1.8));
+      L.push(ln(`${lc.depthFail ? 'Back of the room underlit' : 'Back of the room lit'} <span class="muted">(depth test ${nf(lc.depthLHS, 2)} / ${nf(lc.depthLimit, 2)})</span>`, !lc.depthFail));
+    } else if (lc.ratio != null) L.push(ln('Add the room’s depth and the sky for daylight'));
+    if (lc.direct != null) L.push(ln(`Direct sun <b>${nf(lc.direct, 0)} kWh/m²</b> a year <span class="muted">(Milan, after what blocks it)</span>`));
+    if (lc.ob && lc.ob.measured) L.push(ln(`<span class="muted">Sky by camera: rooftops ${nf(lc.ob.el, 0)}° up</span>`));
+    return L.join('') || ln('Fill in the room, windows and view for daylight');
   }
   function privCalcHtml(sc) {
     if (!sc.pv) return '';
     const pv = sc.pv, H = pv.H, a = cur.answers, L = [];
-    if (!H.known) L.push('<div class="l">Who lives here is empty, so one person is counted: rooms and doors score full marks (4 + 4).</div>');
-    else if (H.people === 1) L.push('<div class="l">Lives alone: rooms and doors score full marks (4 + 4).</div>');
-    else if (H.known) {
-      L.push(`<div class="l">This household needs <b>${H.minRooms} rooms</b> (Eurostat).${pv.ps1 != null ? ` The home has <b>${Math.floor(num(a.ROOMS))}</b>: <b>${pv.ps1} of 4</b>${pv.roomDiff < 0 ? ', overcrowded by the EU rule' : ''}.` : ' Count the rooms.'}</div>`);
-      if (pv.ps2 != null) L.push(`<div class="l">Doors between the people living here: <b>${pv.ps2} of 4</b>.</div>`);
-    } else L.push('<div class="l">Add who lives here (step 1) to compare the rooms with the minimum.</div>');
-    if (pv.ps3 != null) L.push(`<div class="l">Facing building ${nf(pv.dist, 0)} m away: <b>${pv.ps3} of 4</b> <span class="muted">(21 m or more scores 4, 10–21 m scores 2${a.OFROST === 'yes' ? ', one band up for frosted or sheer' : ''})</span>.</div>`);
+    if (!H.known) L.push(ln('Nobody entered: 1 person, so rooms and doors get 4 + 4'));
+    else if (H.people === 1) L.push(ln('Lives alone: rooms and doors 4 + 4', true));
+    else {
+      L.push(ln(`Needs <b>${H.minRooms} rooms</b> <span class="muted">(EU)</span>${pv.ps1 != null ? `, has <b>${Math.floor(num(a.ROOMS))}</b> → <b>${pv.ps1}/4</b>${pv.roomDiff < 0 ? ', overcrowded' : ''}` : '. Count the rooms.'}`, pv.ps1 != null ? pv.roomDiff >= 0 : undefined));
+      if (pv.ps2 != null) L.push(ln(`Doors between people → <b>${pv.ps2}/4</b>`));
+    }
+    if (pv.ps3 != null) L.push(ln(`Building opposite ${nf(pv.dist, 0)} m → <b>${pv.ps3}/4</b> <span class="muted">(21 m+ = 4, 10–21 m = 2${a.OFROST === 'yes' ? ', frosted or sheer: one band up' : ''})</span>`));
     return L.join('');
   }
   function crCalcHtml(sc) {
     const s = sane(cur), r = sc.rf, L = [], sa = num(s.seatArea), st = num(s.seats);
-    if (sa && st) L.push(`<div class="l">${nf(sa / st, 2)} m² per seat.</div>`);
+    if (sa && st) L.push(ln(`<b>${nf(sa / st, 2)} m²</b> per seat`));
     if (r) {
-      const share = '<span class="muted">(half or more scores 4, a quarter to half scores 2)</span>';
-      if (r.s2 != null) L.push(`<div class="l">Back covered at ${nf(r.s2 * 100, 0)}% of seats: <b>${r.cr2} of 4</b> ${share}</div>`);
-      if (r.cr3 != null) L.push(`<div class="l">Table gap ${nf(num(cur.answers.CR3G), 2)} m: <b>${r.cr3} of 4</b> <span class="muted">(1.5 m or more scores 4, 1.2–1.5 m scores 2)</span></div>`);
-      if (r.cr4 != null) L.push(`<div class="l">Narrowest aisle ${nf(num(cur.answers.CR4W), 2)} m: <b>${r.cr4} of 4</b> <span class="muted">(1.2 m or more scores 4, 1.0–1.2 m scores 2)</span></div>`);
-      if (r.s5 != null) L.push(`<div class="l">Away from the door and queue at ${nf(r.s5 * 100, 0)}% of seats: <b>${r.cr5} of 4</b> ${share}</div>`);
+      const share = '<span class="muted">(half+ = 4, a quarter to half = 2)</span>';
+      if (r.s2 != null) L.push(ln(`Back covered at ${nf(r.s2 * 100, 0)}% of seats → <b>${r.cr2}/4</b> ${share}`));
+      if (r.cr3 != null) L.push(ln(`Table gap ${nf(num(cur.answers.CR3G), 2)} m → <b>${r.cr3}/4</b> <span class="muted">(1.5 m+ = 4, 1.2–1.5 m = 2)</span>`));
+      if (r.cr4 != null) L.push(ln(`Aisle ${nf(num(cur.answers.CR4W), 2)} m → <b>${r.cr4}/4</b> <span class="muted">(1.2 m+ = 4, 1.0–1.2 m = 2)</span>`));
+      if (r.s5 != null) L.push(ln(`Away from door and queue at ${nf(r.s5 * 100, 0)}% → <b>${r.cr5}/4</b> ${share}`));
     }
-    if (!st && (cur.answers.CR2N || cur.answers.CR5N)) L.push('<div class="l">Enter the number of seats to work out the shares.</div>');
+    if (!st && (cur.answers.CR2N || cur.answers.CR5N)) L.push(ln('Enter the seats to work out the shares'));
     return L.join('');
   }
   function spaceCalcHtml(sc) {
@@ -514,14 +576,15 @@
     // engine rules read "3 people, habitable rooms (Art. 2)": show the article next to the decree instead
     const m = /^(.*) \((Art\. \d+)\)$/.exec(Lm.rule) || [null, Lm.rule, ''];
     const what = esc(m[1]), src = `DM 5 July 1975${m[2] ? ', ' + m[2] : ''}`;
-    if (!Lm.area) return `Legal minimum: <b>${Lm.min} m²</b> for ${what} <span class="muted">(${src})</span>. Enter the ${Lm.basis === 'habitable' ? 'habitable' : Lm.basis === 'bedroom' ? 'room’s' : 'total'} area${Lm.basis === 'bedroom' ? ' in step 2' : ''}.`;
-    return `<div class="l">Legal minimum <b>${Lm.min} m²</b> for ${what} <span class="muted">(${src})</span>. This space: <b>${nf(Lm.area, 1)} m²</b>, which is <b>${nfx(f.ratio, 2)}×</b> the minimum${f.ratio < 1 ? ', below the legal minimum' : ''}.</div>`;
+    const head = ln(`Legal minimum <b>${Lm.min} m²</b> <span class="muted">(${what}, ${src})</span>`);
+    if (!Lm.area) return head + ln(`Enter the ${Lm.basis === 'habitable' ? 'habitable' : Lm.basis === 'bedroom' ? 'room’s' : 'total'} area${Lm.basis === 'bedroom' ? ' in step 2' : ''}`);
+    return head + ln(`This space <b>${nf(Lm.area, 1)} m²</b> = <b>${nfx(f.ratio, 2)}×</b> the minimum`, f.ratio >= 1);
   }
   function nearbyHtml() {
     const nb = cur.meta.nearby; if (!nb) return '';
-    const row = (label, x, max) => `<li><span>${label}${x ? `: ${esc(x.name)}` : ''}</span><span>${x ? `about ${nf(Math.max(1, Math.round(x.min)), 0)} min` : `none within ${max} min`}</span></li>`;
-    return `<div class="panel"><ul class="nearby">${row('Park', nb.park, 20)}${row('Food shop', nb.food, 10)}${row('Pharmacy', nb.pharmacy, 10)}${row('Transport stop', nb.transport, 10)}</ul>
-      <p class="small muted" style="margin:8px 0 0">Walking times are straight-line distance plus 25% for streets, at 4.8 km/h. Change any answer below if it looks wrong.</p></div>`;
+    const row = (icon, label, x, max) => `<li>${icon}<span class="nm">${label}${x && x.name ? `<small>${esc(x.name)}</small>` : ''}</span><span class="tm">${x ? `${nf(Math.max(1, Math.round(x.min)), 0)} min` : `over ${max} min`}</span></li>`;
+    return `<div class="panel"><ul class="nearby">${row(IC.tree, 'Park', nb.park, 20)}${row(IC.cart, 'Food shop', nb.food, 10)}${row(IC.cross, 'Pharmacy', nb.pharmacy, 10)}${row(IC.bus, 'Transport', nb.transport, 10)}</ul>
+      ${tip(IC.info, 'Walking estimates. Change an answer below if it looks wrong.')}</div>`;
   }
 
   // ---------- RESULT ----------
@@ -532,37 +595,39 @@
     const missing = PK.filter(k => sc.res[k] == null);
     const pbar = k => {
       const v = sc.res[k], d = sc.detail[k], measured = sc.pillars[k].filter(([c]) => isMeasured(c)).length;
-      return `<button class="pbar" type="button" data-goto="${pillarStep[k]}" style="--k:var(--c-${k});--t:var(--t-${k})"><span class="top"><span>${pname(cur, k)}</span><b>${v == null ? '<small>needs more answers</small>' : v + '<small> of 20</small>'}</b></span>
-        <span class="track"><i style="width:${(v || 0) * 5}%"></i></span><span class="note" style="display:block">${d.n} input${d.n === 1 ? '' : 's'}${measured ? `, ${measured} measured` : ''}${v == null ? '. Needs at least 3.' : ''}</span></button>`;
+      return `<button class="pbar" type="button" data-goto="${pillarStep[k]}" style="--k:var(--c-${k});--t:var(--t-${k})"><span class="top"><span class="pn">${PIC[k]}${pname(cur, k)}</span><b>${v == null ? '<small>needs 3 inputs</small>' : v + '<small>/20</small>'}</b></span>
+        <span class="track"><i style="width:${(v || 0) * 5}%"></i></span><span class="note" style="display:block">${d.n} input${d.n === 1 ? '' : 's'}${measured ? ` · ${measured} measured` : ''}</span></button>`;
     };
-    const flags = sc.flags.map(f => `<div class="flag ${f.kind}">${f.kind === 'law' ? IC.warn : f.kind === 'note' ? IC.info : IC.redo}<span>${esc(f.text)}</span></div>`).join('');
-    const fixes = sc.fixes.map(f => `<div class="fix" style="--k:var(--c-${f.pillar})"><span class="bar"></span><span><b>${esc(f.title)}</b><span class="m"><span class="tag">${esc(f.cost)}</span><span class="tag">about +${f.pts} point${f.pts === 1 ? '' : 's'} in ${pname(cur, f.pillar)}</span></span></span></div>`).join('');
+    const flags = sc.flags.map(f => `<div class="flag ${f.kind}">${f.kind === 'law' ? IC.warn : f.kind === 'note' ? IC.info : f.kind === 'check' ? IC.help : IC.redo}<span>${esc(shortFlag(f.text))}</span></div>`).join('');
+    const fixHtml = f => `<div class="fix" style="--k:var(--c-${f.pillar})"><span class="fic">${PIC[f.pillar]}</span><span><b>${esc(f.title)}</b><span class="m"><span class="tag">${esc(COST[f.cost] || f.cost)}</span><span class="tag">+${f.pts} ${esc(pname(cur, f.pillar))}</span></span></span></div>`;
+    // the three cheapest first; the rest folded away
+    const more = sc.fixes.slice(3);
+    const fixes = sc.fixes.slice(0, 3).map(fixHtml).join('') + (more.length ? `<details class="morefix"><summary>${IC.plus}${more.length} more fix${more.length === 1 ? '' : 'es'}</summary>${more.map(fixHtml).join('')}</details>` : '');
     $('#main').innerHTML = `
       <section class="result-top" aria-label="Score">
         ${bloomBlock(sc, 210, { label: sc.complete ? 'out of 100' : 'so far' })}
         <div class="band">${sc.complete ? `${esc(sc.band)}` : 'Not finished yet'}</div>
         ${sc.sentence ? `<p class="sentence">“${esc(sc.sentence)}”</p>` : ''}
-        <div class="meta">Indicative score, method ${E.METHOD_VERSION}. ${esc(TYPE_TXT[cur.type])}${cur.area ? ', ' + esc(cur.area) : ''}, ${dateFmt(cur.updated)}.</div>
+        <div class="meta">${[TYPE_TXT[cur.type], cur.area, dateFmt(cur.updated)].filter(Boolean).map(esc).join(' · ')}</div>
       </section>
-      ${bad.length ? `<div class="flag law">${IC.warn}<span>${bad.length === 1 ? 'One number' : bad.length + ' numbers'} can’t be right, so ${bad.length === 1 ? 'it isn’t' : 'they aren’t'} counted: ${bad.map(b => `${esc(b.label)} “${esc(b.raw)}”`).join(', ')}. <button class="linkbtn" type="button" data-goto="${bad[0].step}">Fix ${bad.length === 1 ? 'it' : 'them'}</button></span></div>` : ''}
-      ${P === 'home' && !E.household(cur).known ? `<div class="flag check">${IC.info}<span>Who lives here is empty, so the score counts one person living alone. That can raise Privacy and Flexibility. <button class="linkbtn" type="button" data-goto="who">Fill it in</button></span></div>` : ''}
-      ${missing.length ? `<div class="flag check">${IC.info}<span>${missing.map(k => pname(cur, k)).join(', ')} ${missing.length === 1 ? 'needs' : 'need'} at least 3 answers before the total counts. Tap a pillar below to fill it in.</span></div>` : ''}
-      <h2 class="h2">The five pillars</h2>
+      ${bad.length ? `<div class="flag law">${IC.warn}<span>${bad.length === 1 ? '1 number' : bad.length + ' numbers'} ignored: ${bad.map(b => `${esc(b.label)} “${esc(b.raw)}”`).join(', ')}. <button class="linkbtn" type="button" data-goto="${bad[0].step}">Fix ${bad.length === 1 ? 'it' : 'them'}</button></span></div>` : ''}
+      ${P === 'home' && !E.household(cur).known ? `<div class="flag check">${IC.users}<span>Who lives here is empty, so 1 person is counted. <button class="linkbtn" type="button" data-goto="who">Fill it in</button></span></div>` : ''}
+      ${missing.length ? `<div class="flag check">${IC.info}<span>${missing.map(k => pname(cur, k)).join(', ')} ${missing.length === 1 ? 'needs' : 'need'} 3 inputs. Tap ${missing.length === 1 ? 'it' : 'one'} below.</span></div>` : ''}
+      <h2 class="h2">Pillars</h2>
       <div class="panel" style="padding:4px 16px">${PK.map(pbar).join('')}</div>
       ${flags ? `<h2 class="h2">Worth knowing</h2>${flags}` : ''}
-      ${fixes ? `<h2 class="h2">Fixes to try</h2><p class="small muted" style="margin-top:-4px">Cheapest first. Points are estimates.</p><div class="panel" style="padding:2px 16px">${fixes}</div>` : ''}
-      <h2 class="h2">How it was worked out</h2>
-      <details class="how"><summary>The calculations</summary>
+      ${fixes ? `<h2 class="h2">Fixes, cheapest first</h2><div class="panel" style="padding:2px 16px">${fixes}</div>` : ''}
+      <details class="how" style="margin-top:22px"><summary>${IC.chart}How it was worked out</summary>
         <div class="calc" style="background:#fff">${lightCalcHtml(sc)}</div>
-        ${P === 'home' ? `<div class="calc" style="background:#fff">${spaceCalcHtml(sc) || 'No area yet.'}</div><div class="calc" style="background:#fff">${privCalcHtml(sc)}</div>` : `<div class="calc" style="background:#fff">${crCalcHtml(sc) || 'No refuge measurements yet.'}</div>`}
+        ${P === 'home' ? `<div class="calc" style="background:#fff">${spaceCalcHtml(sc) || ln('No area yet')}</div><div class="calc" style="background:#fff">${privCalcHtml(sc)}</div>` : `<div class="calc" style="background:#fff">${crCalcHtml(sc) || ln('No refuge measurements yet')}</div>`}
+        ${breakdownHtml(sc)}
       </details>
-      <details class="how"><summary>Every input and its points</summary>${breakdownHtml(sc)}</details>
-      <div class="field" style="margin-top:14px"><label for="f-notes">Notes for the test</label><div class="inwrap"><textarea id="f-notes" name="notes" data-bind="notes" autocomplete="off" placeholder="Anything that felt wrong or surprising…">${esc(cur.notes || '')}</textarea></div></div>
-      <div class="grid2" style="margin-top:6px">
-        <button class="btn quiet" type="button" data-act="edit">${IC.edit}Edit answers</button>
-        <button class="btn quiet" type="button" data-act="export-one">${IC.down}Save file</button>
-        <button class="btn quiet" type="button" data-act="debug">${IC.copy}Copy report</button>
-        <button class="btn danger" type="button" data-act="delete">${IC.trash}Delete</button>
+      <div class="field" style="margin-top:14px"><label for="f-notes">Notes</label><div class="inwrap"><textarea id="f-notes" name="notes" data-bind="notes" autocomplete="off" placeholder="Anything wrong or surprising?">${esc(cur.notes || '')}</textarea></div></div>
+      <div class="actions">
+        <button class="act" type="button" data-act="edit">${IC.edit}<span>Edit</span></button>
+        <button class="act" type="button" data-act="export-one">${IC.down}<span>Save file</span></button>
+        <button class="act" type="button" data-act="debug">${IC.copy}<span>Copy report</span></button>
+        <button class="act danger" type="button" data-act="delete">${IC.trash}<span>Delete</span></button>
       </div>`;
     setBottom('');
     // The one orchestrated moment: the five petals grow in. The final ring is already drawn, so if the
@@ -574,51 +639,74 @@
   }
   function isMeasured(code) { return ['L1', 'L2', 'CL1', 'CL2', 'Q1', 'QN1', 'QN2', 'CS1', 'F1', 'PS1', 'PS2', 'PS3', 'CR1', 'CR2', 'CR3', 'CR4', 'CR5'].includes(code); }
   const CALC_LABEL = {
-    L1: 'Daylight factor', L2: 'Direct sun', CL1: 'Daylight factor', CL2: 'Direct sun', F1: 'Floor area against the legal minimum',
+    L1: 'Daylight factor', L2: 'Direct sun', CL1: 'Daylight factor', CL2: 'Direct sun', F1: 'Floor area vs. the legal minimum',
     PS1: 'Rooms for the household', PS2: 'Doors between people', PS3: 'Distance to the facing building', CR1: 'Floor area per seat',
     CR2: 'Seats with the back covered', CR3: 'Gap between tables', CR4: 'Narrowest aisle', CR5: 'Seats away from door and queue',
+    Q1: 'Day sound', QN1: 'Night sound', QN2: 'Night peaks above 45 dB', CS1: 'Sound at a busy time'
   };
+  // the engine's notes, shortened for the phone (the export and the report keep the full text)
+  const FLAG_SHORT = {
+    'Below the Italian legal minimum window area (1/8 of the floor).': 'Windows below the legal 1/8 of the floor.',
+    'Below the Italian legal daylight factor (2%).': 'Daylight below the legal 2%.',
+    'Fails the BRE room-depth test: the back of the room is underlit.': 'The back of the room is underlit.',
+    'Below the Italian legal minimum floor area for this household.': 'Floor area below the legal minimum.',
+    'Night peaks are only scored after a full-night reading, so they are left out.': 'Night peaks only count after a whole night.',
+    'Night reading not done yet: Quiet is based on the day reading and answers only (lower confidence).': 'No night reading yet.',
+    'Rooms entered, but not who lives here: add the household to score the room count and the doors.': 'Add who lives here to score rooms and doors.',
+  };
+  function shortFlag(t) {
+    const m = /^Measurement and answer disagree: (\w+) measured (\S+) points, but your answer to (\w+) gives (\S+)\./.exec(t);
+    if (m) return `${CALC_LABEL[m[1]] || m[1]}: measured ${m[2]}, your answer ${m[4]}. Add a note why.`;
+    const w = /^(Day sound|Sound|Night sound) reading taken in (rain|strong wind)/.exec(t);
+    if (w) return `${w[1]} taken in ${w[2] === 'rain' ? 'rain' : 'wind'}. Redo it on a dry, calm ${w[1] === 'Night sound' ? 'night' : 'day'}.`;
+    return FLAG_SHORT[t] || t;
+  }
   function breakdownHtml(sc) {
     const all = [].concat(...PK.map(k => E.Q[sc.P][k]));
-    const label = c => CALC_LABEL[c] || (all.find(q => q[0] === c) || [, c])[1];
+    const label = c => CALC_LABEL[c] || SHORT[c] || (all.find(q => q[0] === c) || [, c])[1];
     let h = '<table class="breakdown"><tbody>';
     for (const k of PK) {
-      h += `<tr class="head" style="--k:var(--c-${k});--t:var(--t-${k})"><td>${pname(cur, k)}</td><td class="p">${sc.res[k] == null ? '–' : sc.res[k] + ' / 20'}</td></tr>`;
+      h += `<tr class="head" style="--k:var(--c-${k});--t:var(--t-${k})"><td><span class="pn">${PIC[k]}${pname(cur, k)}</span></td><td class="p">${sc.res[k] == null ? '–' : sc.res[k] + ' / 20'}</td></tr>`;
       for (const [c, p, m] of sc.pillars[k]) {
         const mapped = cur.meta.mapFilled && cur.meta.mapFilled[c] != null && String(cur.meta.mapFilled[c]) === String(cur.answers[c]);
         h += `<tr><td>${esc(label(c))}${isMeasured(c) ? '<span class="tag measured">Measured</span>' : mapped ? '<span class="tag map">Map</span>' : ''}</td><td class="p">${p} / ${m}</td></tr>`;
       }
-      if (!sc.pillars[k].length) h += '<tr><td class="muted">Nothing answered yet</td><td></td></tr>';
+      if (!sc.pillars[k].length) h += '<tr><td class="muted">Nothing yet</td><td></td></tr>';
     }
     h += '</tbody></table>';
     const rep = [...sc.replaced];
-    if (rep.length) h += `<p class="small muted">Check questions recorded but not scored, because a measurement replaces them: ${rep.join(', ')}.</p>`;
+    if (rep.length) h += `<p class="small muted">Not scored, a measurement replaces them: ${rep.map(c => esc(label(c))).join(', ')}.</p>`;
     return h;
   }
 
   // ---------- ABOUT / SETTINGS ----------
   function renderAbout() {
-    setTop(`<button class="iconbtn" type="button" data-act="home" aria-label="Back to your spaces">${IC.back}</button><div class="grow where">Settings and help</div>`);
+    setTop(`<button class="iconbtn" type="button" data-act="home" aria-label="Back to your spaces">${IC.back}</button><div class="grow where">Settings</div>`);
     const st = E.selfTest();
+    const key = PK.map(k => `<span style="--k:var(--c-${k})">${PIC[k]}<b>${E.PILLAR_NAMES.home[k]}</b></span>`).join('');
     $('#main').innerHTML = `
-      <h1 class="h1">Settings and help</h1>
-      <h2 class="h2">How the score works</h2>
-      <div class="how"><p>Five pillars, each out of 20: <b>Light</b>, <b>Quiet</b>, <b>Privacy</b>, <b>Flexibility</b> and <b>Connection</b> (for cafés: Sound and Refuge instead of Quiet and Privacy). A pillar counts once it has at least 3 inputs. Bands: 85 and over Exceptional, 70 Good, 50 Fair, below 50 Poor.</p>
-        <p>Daylight uses the BRE average daylight factor and Milan sun data (PVGIS). Space uses the Italian legal minimums (DM 5 July 1975) and the EU (Eurostat) room rule. Quiet uses the WHO noise guidelines.</p></div>
+      <h1 class="h1">Settings</h1>
+      <h2 class="h2">The score</h2>
+      <div class="panel">
+        <div class="pillar-key" aria-label="The five pillars">${key}</div>
+        <div class="bands" aria-label="Bands: under 50 Poor, 50 Fair, 70 Good, 85 Exceptional"><span>Poor<b>0</b></span><span>Fair<b>50</b></span><span>Good<b>70</b></span><span>Exceptional<b>85</b></span></div>
+        ${tips([[IC.chart, 'Each pillar out of 20. It counts from 3 inputs.'], [IC.cafe, 'Cafés: Sound and Refuge instead of Quiet and Privacy']])}
+        <p class="small muted" style="margin:8px 0 0">BRE daylight · PVGIS sun · DM 5 July 1975 · Eurostat · WHO noise</p></div>
       <h2 class="h2">Microphone</h2>
-      <div class="panel"><p class="sub" style="margin-bottom:10px">Phone microphones differ by several decibels. Calibrate once: put this phone next to a sound meter (or a sound-meter app you trust) and adjust until the two read the same.</p>
-        <div class="row between"><span>Offset <b class="tnum">${nf(settings.micOffset, 0)} dB</b></span><span class="tag ${settings.micCalibrated ? 'done' : 'warn'}">${settings.micCalibrated ? 'Calibrated' : 'Not calibrated'}</span></div>
-        <button class="btn quiet block" type="button" data-act="calibrate" style="margin-top:12px">${IC.mic}Calibrate the microphone</button></div>
-      <h2 class="h2">Check the engine</h2>
-      <div class="panel"><p class="sub" style="margin:0 0 10px">The worked example from the method should score 54, Fair.</p>
-        <div class="${st.ok ? 'ok' : 'bad'}" style="font-weight:700">${st.ok ? `Passed: ${st.score.total}, ${st.score.band}. “${esc(st.score.sentence)}”` : 'Failed: ' + esc(st.errors.join('; '))}</div>
-        <button class="btn quiet block" type="button" data-act="example" style="margin-top:12px">Open the worked example</button></div>
+      <div class="panel">
+        <div class="row between"><span class="ih">${IC.mic}Offset <b class="tnum">${nf(settings.micOffset, 0)} dB</b></span><span class="tag ${settings.micCalibrated ? 'done' : 'warn'}">${settings.micCalibrated ? IC.check + 'Calibrated' : 'Not calibrated'}</span></div>
+        ${tip(IC.sound, 'Match a sound meter once. Phones differ by a few dB.')}
+        <button class="btn quiet block" type="button" data-act="calibrate" style="margin-top:4px">${IC.mic}Calibrate</button></div>
+      <h2 class="h2">Engine check</h2>
+      <div class="panel">
+        ${st.ok ? ln(`Passed: <b>${st.score.total}, ${esc(st.score.band)}</b> <span class="muted">(should be 54, Fair)</span>`, true) : ln('Failed: ' + esc(st.errors.join('; ')), false)}
+        <button class="btn quiet block" type="button" data-act="example" style="margin-top:10px">${IC.eye}See the example</button></div>
       <h2 class="h2">Your data</h2>
-      <div class="panel"><p class="sub">Saved in this browser on this phone only. Save a file now and then so nothing is lost.</p>
-        <div class="grid2"><button class="btn quiet" type="button" data-act="export-json">${IC.down}All, as JSON</button><button class="btn quiet" type="button" data-act="export-csv">${IC.down}All, as CSV</button></div>
-        <label class="btn quiet block" style="margin-top:10px" for="importFile">Import a JSON file</label><input id="importFile" type="file" accept="application/json,.json" class="sr">
+      <div class="panel">${tip(IC.lock, 'Only on this phone. Save a file now and then.')}
+        <span class="lbl">Save everything</span><div class="grid2" style="margin-top:6px"><button class="btn quiet" type="button" data-act="export-json">${IC.down}JSON</button><button class="btn quiet" type="button" data-act="export-csv">${IC.down}CSV</button></div>
+        <label class="btn quiet block" style="margin-top:10px" for="importFile">${IC.up}Import JSON</label><input id="importFile" type="file" accept="application/json,.json" class="sr">
         <button class="btn danger block" type="button" data-act="wipe" style="margin-top:10px">${IC.trash}Delete everything</button></div>
-      <p class="small muted">JEAME Index app ${APP_VERSION}, method ${E.METHOD_VERSION}. Map data © OpenStreetMap contributors. Weather by Open-Meteo.</p>`;
+      <p class="small muted">App ${APP_VERSION} · method ${E.METHOD_VERSION} · map © OpenStreetMap contributors · weather Open-Meteo</p>`;
     setBottom('');
   }
 
@@ -655,26 +743,26 @@
 
   // ---------- Tool: sound meter ----------
   function openSound(mode) {   // 'day' | 'night' | 'cafe' | 'calibrate'
-    if (!SN.SoundMeter.supported()) { toast('This browser can’t use the microphone. Type a reading from another app instead.', 4200); return; }
-    const titles = { day: 'Day sound', night: 'Night sound', cafe: 'Sound at a busy time', calibrate: 'Calibrate the microphone' };
+    if (!SN.SoundMeter.supported()) { toast('No microphone in this browser. Type a reading instead.', 4200); return; }
+    const titles = { day: 'Day sound', night: 'Night sound', cafe: 'Busy-time sound', calibrate: 'Calibrate' };
     const how = {
-      day: 'Put the phone face up on a table in the main room. Everyone stays silent for 30 seconds.',
-      night: 'Put the phone near the bed, on charge, screen up. Keep this page open: the screen stays on but you can turn it face down.',
-      cafe: 'Put the phone on a typical table at the busiest time and carry on as normal for 30 seconds.',
-      calibrate: 'Hold this phone next to a sound meter you trust. Play steady noise (a fan or a tap) and adjust until both read the same.',
+      day: [[IC.mic, 'Face up on a table in the main room'], [IC.users, 'Everyone silent'], [IC.clock, '30 seconds']],
+      night: [[IC.moon, 'Near the bed, on charge'], [IC.eye, 'Keep this page open. Face down is fine.'], [IC.clock, 'All night or 10 minutes']],
+      cafe: [[IC.chair, 'On a typical table, busiest time'], [IC.users, 'Carry on as normal'], [IC.clock, '30 seconds']],
+      calibrate: [[IC.mic, 'Next to a sound meter you trust'], [IC.sound, 'Steady noise: a fan or a running tap'], [IC.check, 'Adjust until both match']],
     };
     let nightLen = cur && cur.answers.NMODE === 'short' ? 'short' : 'full';
     const meter = new SN.SoundMeter({ offset: settings.micOffset });
     let release = () => {}, running = false, doneAt = null, interrupted = false;
     const body = openSheet(titles[mode], `
-      <p class="small" style="margin:0 0 6px">${how[mode]}</p>
-      ${mode === 'night' ? `<div class="chips" role="group" aria-label="Length" id="nLen" style="margin:8px 0 4px"><button type="button" class="chip" data-len="full" aria-pressed="${nightLen === 'full'}">Whole night</button><button type="button" class="chip" data-len="short" aria-pressed="${nightLen === 'short'}">10 minutes</button></div>` : ''}
+      ${tips(how[mode])}
+      ${mode === 'night' ? `<div class="chips" role="group" aria-label="Length" id="nLen" style="margin:8px 0 4px"><button type="button" class="chip" data-len="full" aria-pressed="${nightLen === 'full'}">${IC.moon}All night</button><button type="button" class="chip" data-len="short" aria-pressed="${nightLen === 'short'}">${IC.clock}10 minutes</button></div>` : ''}
       <div class="meter" aria-live="off"><span class="n" id="mNow">–</span> <span class="u">dB(A) now</span></div>
       <div class="mtrack"><i id="mPin" style="left:0%"></i></div><div class="mscale"><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span></div>
       <div class="stats"><div><b id="mAvg">–</b><span>Average</span></div><div><b id="mMax">–</b><span>Loudest</span></div><div><b id="mThird">–</b><span id="mThirdL">${mode === 'night' ? 'Above 45 dB' : 'Time'}</span></div></div>
       ${mode === 'calibrate' ? `<div class="row between" style="margin:4px 0 12px"><button class="btn quiet sm" type="button" data-cal="-5">−5</button><button class="btn quiet sm" type="button" data-cal="-1">−1</button><span class="tnum">Offset <b id="calOff">${nf(meter.offset, 0)}</b></span><button class="btn quiet sm" type="button" data-cal="1">+1</button><button class="btn quiet sm" type="button" data-cal="5">+5</button></div>` : ''}
-      <p class="small muted" id="mMsg" role="status">${settings.micCalibrated || mode === 'calibrate' ? 'Readings are indicative.' : 'Not calibrated yet, so the reading may be several decibels off. You can calibrate in Settings.'}</p>
-      <div class="grid2" style="margin-top:8px"><button class="btn primary" type="button" id="mGo">${IC.mic}Start</button><button class="btn blue" type="button" id="mUse" disabled>${mode === 'calibrate' ? 'Save the offset' : 'Use the reading'}</button></div>`,
+      <p class="small muted" id="mMsg" role="status">${settings.micCalibrated || mode === 'calibrate' ? 'Readings are indicative.' : 'Not calibrated: may be a few dB off.'}</p>
+      <div class="grid2" style="margin-top:8px"><button class="btn primary" type="button" id="mGo">${IC.mic}Start</button><button class="btn blue" type="button" id="mUse" disabled>${IC.check}${mode === 'calibrate' ? 'Save offset' : 'Use reading'}</button></div>`,
       () => { meter.stop(); release(); document.removeEventListener('visibilitychange', onVis); });
     const els = { now: $('#mNow', body), pin: $('#mPin', body), avg: $('#mAvg', body), max: $('#mMax', body), third: $('#mThird', body), msg: $('#mMsg', body), go: $('#mGo', body), use: $('#mUse', body) };
     const limit = mode === 'night' ? (nightLen === 'short' ? 600 : null) : mode === 'calibrate' ? null : 30;
@@ -688,21 +776,21 @@
       els.avg.textContent = m.laeq != null ? nf(m.laeq) : '–';
       els.max.textContent = m.max != null ? nf(m.max, 0) : '–';
       els.third.textContent = mode === 'night' ? String(m.peaks) : fmtT(m.elapsed);
-      if (mode === 'night') els.msg.textContent = `Measuring for ${fmtT(m.elapsed)}${lim ? ' of 10:00' : ''}.${interrupted ? ' The screen went off for a while, so part of the night may be missing.' : ''}`;
-      else if (lim) els.msg.textContent = `Measuring… ${Math.max(0, Math.ceil(lim - m.elapsed))} s left.`;
+      if (mode === 'night') els.msg.textContent = `Measuring ${fmtT(m.elapsed)}${lim ? ' of 10:00' : ''}.${interrupted ? ' The screen went off: part may be missing.' : ''}`;
+      else if (lim) els.msg.textContent = `${Math.max(0, Math.ceil(lim - m.elapsed))} s left`;
       if (lim && m.elapsed >= lim) finish();
     };
     function finish() {
       if (!running) return; running = false; doneAt = Date.now();
       const avg = meter.laeq; meter.stop(); release();
-      els.go.innerHTML = IC.redo + 'Measure again'; els.go.classList.remove('primary'); els.go.classList.add('quiet');
-      if (mode === 'calibrate') { els.use.disabled = false; els.msg.textContent = 'Stopped. Save the offset when the two meters agreed.'; return; }
-      if (avg == null) { els.msg.textContent = 'No sound came through. Check the microphone permission and try again.'; return; }
+      els.go.innerHTML = IC.redo + 'Again'; els.go.classList.remove('primary'); els.go.classList.add('quiet');
+      if (mode === 'calibrate') { els.use.disabled = false; els.msg.textContent = 'Stopped. Save once both meters matched.'; return; }
+      if (avg == null) { els.msg.textContent = 'No sound came through. Check the microphone permission.'; return; }
       els.use.disabled = false;
       let v = Math.round(avg * 10) / 10; if (mode !== 'cafe' && v < 30) v = 30;
-      els.use.textContent = `Use ${nf(v)} dB(A)` + (mode === 'night' && nightLen === 'full' ? `, ${meter.peaks} peaks` : '');
+      els.use.innerHTML = IC.check + esc(`Use ${nf(v)} dB` + (mode === 'night' && nightLen === 'full' ? `, ${meter.peaks} peaks` : ''));
       els.use.dataset.v = v;
-      els.msg.textContent = (mode !== 'cafe' && avg < 30 ? 'Below 30 dB, which most phones can’t measure, so it is saved as 30. ' : '') + 'Done.';
+      els.msg.textContent = (mode !== 'cafe' && avg < 30 ? 'Under 30 dB, too quiet for phones: saved as 30. ' : '') + 'Done.';
     }
     async function start() {
       try {
@@ -710,12 +798,12 @@
         meter.offset = settings.micOffset;
         await meter.start();
         running = true; interrupted = false; els.go.disabled = false; els.use.disabled = mode !== 'calibrate';
-        els.go.innerHTML = 'Stop'; els.go.classList.add('primary'); els.go.classList.remove('quiet');
+        els.go.innerHTML = IC.close + 'Stop'; els.go.classList.add('primary'); els.go.classList.remove('quiet');
         els.msg.textContent = 'Listening…';
         if (mode === 'night') { lim = nightLen === 'short' ? 600 : null; release = await SN.keepAwake(); }
       } catch (e) {
         els.go.disabled = false;
-        els.msg.textContent = e && e.name === 'NotAllowedError' ? (mode === 'calibrate' ? 'Microphone access was not allowed. Allow it in the browser settings, then try again.' : 'Microphone access was not allowed. Allow it in the browser settings, or close this and type a reading from another app.') : 'Could not start the microphone: ' + (e && e.message ? e.message : e);
+        els.msg.textContent = e && e.name === 'NotAllowedError' ? 'Microphone blocked. Allow it in the browser settings' + (mode === 'calibrate' ? '.' : ', or type a reading.') : 'The microphone didn’t start: ' + (e && e.message ? e.message : e);
       }
     }
     els.go.addEventListener('click', () => { if (running) finish(); else start(); });
@@ -740,12 +828,12 @@
   // ---------- Tool: compass ----------
   function openCompass() {
     let unsub = () => {}, heads = [], gotHeading = false, lastBeta = null;
-    const body = openSheet('Which way the window faces', `
-      <p class="small" style="margin:0 0 6px">Stand at the main window looking straight out. Hold the phone flat, screen up, with its top edge pointing out of the window.</p>
+    const body = openSheet('Direction', `
+      ${tips([[IC.window, 'At the main window, looking out'], [IC.compass, 'Phone flat, top edge pointing out']])}
       <div class="dial">${dialSvg()}</div>
-      <div class="meter" style="padding-top:0"><span class="n" id="cDeg" style="font-size:48px">–</span><div class="u" id="cDir">Start the compass</div></div>
-      <p class="small muted" id="cMsg" role="status">Keep the phone away from metal and speakers. If the reading jumps, move it in a figure of eight once.</p>
-      <div class="grid2"><button class="btn primary" type="button" id="cGo">${IC.compass}Start</button><button class="btn blue" type="button" id="cUse" disabled>Use this direction</button></div>`,
+      <div class="meter" style="padding-top:0"><span class="n" id="cDeg" style="font-size:48px">–</span><div class="u" id="cDir">Tap Start</div></div>
+      <p class="small muted" id="cMsg" role="status">Away from metal. Jumpy? Move it in a figure of eight.</p>
+      <div class="grid2"><button class="btn primary" type="button" id="cGo">${IC.compass}Start</button><button class="btn blue" type="button" id="cUse" disabled>${IC.check}Use it</button></div>`,
       () => unsub());
     const els = { deg: $('#cDeg', body), dir: $('#cDir', body), msg: $('#cMsg', body), go: $('#cGo', body), use: $('#cUse', body), rose: $('#rose', body) };
     els.go.addEventListener('click', async () => {
@@ -760,15 +848,15 @@
           els.deg.textContent = Math.round(h) + '°'; els.dir.textContent = DIRS[SN.sectorOf(h)];
           els.rose.setAttribute('transform', `rotate(${-h} 100 100)`);
           els.use.disabled = false;
-          els.msg.textContent = lastBeta != null && Math.abs(lastBeta) > 35 ? 'Hold the phone flatter for a steady reading.' : 'Hold steady for two seconds, then use the direction.';
+          els.msg.textContent = lastBeta != null && Math.abs(lastBeta) > 35 ? 'Hold it flatter.' : 'Hold still for 2 seconds, then use it.';
         });
-        setTimeout(() => { if (!gotHeading) { els.msg.textContent = 'This phone isn’t giving a compass direction here. Close this and pick the direction by hand.'; els.go.disabled = false; els.go.textContent = 'Try again'; } }, 3500);
-      } catch (e) { els.msg.textContent = (e && e.message ? e.message : 'The compass is not available.') + ' Pick the direction by hand instead.'; }
+        setTimeout(() => { if (!gotHeading) { els.msg.textContent = 'No compass reading here. Close this and pick it by hand.'; els.go.disabled = false; els.go.innerHTML = IC.redo + 'Try again'; } }, 3500);
+      } catch (e) { els.msg.textContent = (e && e.message ? e.message : 'No compass here.') + ' Pick it by hand instead.'; }
     });
     els.use.addEventListener('click', () => {
       const h = SN.circularMean(heads);
       cur.dirDeg = Math.round(h) % 360; cur.dir = SN.sectorOf(h); cur.dirMeasured = true;
-      touch(); closeSheet(); rerenderStep(); toast(`Saved: ${DIRS[cur.dir]}, ${cur.dirDeg}°.`);
+      touch(); closeSheet(); rerenderStep(); toast(`Saved: ${DIRS[cur.dir]}, ${cur.dirDeg}°`);
     });
   }
   function dialSvg() {
@@ -781,17 +869,17 @@
   // ---------- Tool: skyline with the camera ----------
   function openSky() {
     let stopCam = () => {}, unsub = () => {}, els_ = [], got = false;
-    const body = openSheet('The sky outside', `
-      <p class="small" style="margin:0 0 6px">Stand in the middle of the window. Hold the phone upright and tilt it until the white line touches the tops of the buildings or trees opposite.</p>
-      <div class="cam"><video id="sVid" playsinline muted></video><div class="hl"></div><div class="ang" id="sAng">–</div><div class="nocam" id="sNo">Tap Start to open the camera.</div></div>
-      <p class="small muted" id="sMsg" role="status">Trees count as blocking the sky.</p>
-      <div class="grid2"><button class="btn primary" type="button" id="sGo">${IC.sky}Start</button><button class="btn blue" type="button" id="sUse" disabled>Use this angle</button></div>`,
+    const body = openSheet('Sky outside', `
+      ${tips([[IC.window, 'Middle of the window, phone upright'], [IC.sky, 'Tilt until the line touches the rooftops'], [IC.tree, 'Trees count too']])}
+      <div class="cam"><video id="sVid" playsinline muted></video><div class="hl"></div><div class="ang" id="sAng">–</div><div class="nocam" id="sNo">Tap Start</div></div>
+      <p class="small muted" id="sMsg" role="status">&nbsp;</p>
+      <div class="grid2"><button class="btn primary" type="button" id="sGo">${IC.sky}Start</button><button class="btn blue" type="button" id="sUse" disabled>${IC.check}Use angle</button></div>`,
       () => { stopCam(); unsub(); });
     const els = { vid: $('#sVid', body), ang: $('#sAng', body), no: $('#sNo', body), msg: $('#sMsg', body), go: $('#sGo', body), use: $('#sUse', body) };
     els.go.addEventListener('click', async () => {
       els.go.disabled = true;
       try { await SN.requestOrientation(); }
-      catch (e) { els.msg.textContent = 'This needs a phone with motion sensors. Close this and count fists instead.'; els.go.disabled = false; return; }
+      catch (e) { els.msg.textContent = 'No motion sensor. Close this and count fists.'; els.go.disabled = false; return; }
       unsub = SN.watchOrientation(e => {
         if (e.beta == null) return;
         got = true;
@@ -799,34 +887,34 @@
         els_.push(el); if (els_.length > 10) els_.shift();
         const avg = els_.reduce((a, b) => a + b, 0) / els_.length;
         els.ang.textContent = `${Math.round(avg)}°, ${OBST_TXT[E.bandFromElevation(avg)]}`;
-        els.use.disabled = false; els.use.textContent = `Use ${Math.round(avg)}°`;
-        if (e.gamma != null && Math.abs(e.gamma) > 25 && e.beta > 45) els.msg.textContent = 'Keep the phone upright, not tilted sideways.';
-        else if (e.beta < 70) els.msg.textContent = 'Hold the phone upright, camera facing out of the window.';
-        else els.msg.textContent = 'Line up the rooftops, then hold still for a second.';
+        els.use.disabled = false; els.use.innerHTML = IC.check + `Use ${Math.round(avg)}°`;
+        if (e.gamma != null && Math.abs(e.gamma) > 25 && e.beta > 45) els.msg.textContent = 'Keep it upright, not sideways.';
+        else if (e.beta < 70) els.msg.textContent = 'Hold it upright, camera out of the window.';
+        else els.msg.textContent = 'Line up the rooftops, hold still.';
       });
       try { stopCam = await SN.startCamera(els.vid); els.no.classList.add('hidden'); }
-      catch (e) { els.no.textContent = 'The camera didn’t open. You can still aim along the top edge of the phone.'; }
-      setTimeout(() => { if (!got) { els.msg.textContent = 'No tilt reading from this device. Close this and count fists instead.'; els.go.disabled = false; } }, 3000);
+      catch (e) { els.no.textContent = 'No camera. Aim along the phone’s top edge.'; }
+      setTimeout(() => { if (!got) { els.msg.textContent = 'No tilt reading. Close this and count fists.'; els.go.disabled = false; } }, 3000);
     });
     els.use.addEventListener('click', () => {
       const avg = els_.reduce((a, b) => a + b, 0) / els_.length;
       cur.skyEl = Math.round(avg); cur.obst = E.bandFromElevation(cur.skyEl);
-      touch(); closeSheet(); rerenderStep(); toast(`Saved: rooftops ${cur.skyEl}° up, ${OBST_TXT[cur.obst].toLowerCase()}.`);
+      touch(); closeSheet(); rerenderStep(); toast(`Saved: ${cur.skyEl}°, ${OBST_TXT[cur.obst].toLowerCase()}`);
     });
   }
 
   // ---------- Tool: distance on the map ----------
   async function openMap() {
     let map = null, pts = [], layer = null;
-    const body = openSheet('Distance to the building opposite', `
-      <p class="small" style="margin:0 0 6px">Zoom in on your building. Tap the façade outside the main window, then the nearest wall straight across.</p>
+    const body = openSheet('Building opposite', `
+      ${tips([[IC.hand, '1. Tap your window'], [IC.sky, '2. Tap the wall straight across']])}
       <div class="mapbox" id="mBox" role="application" aria-label="Map"></div>
-      <div class="row between"><span id="mRes" class="tnum" role="status">Tap your window first.</span><button class="linkbtn" type="button" id="mLoc">${'Go to my location'}</button></div>
-      <div class="grid2" style="margin-top:10px"><button class="btn quiet" type="button" id="mReset">Start again</button><button class="btn blue" type="button" id="mUse" disabled>Use the distance</button></div>`,
+      <div class="row between"><span id="mRes" class="tnum" role="status">Tap your window</span><button class="linkbtn ih" type="button" id="mLoc">${IC.pin}<span>My location</span></button></div>
+      <div class="grid2" style="margin-top:10px"><button class="btn quiet" type="button" id="mReset">${IC.redo}Reset</button><button class="btn blue" type="button" id="mUse" disabled>${IC.check}Use it</button></div>`,
       () => { if (map) { map.remove(); map = null; } });
     const res = $('#mRes', body), use = $('#mUse', body);
     let L;
-    try { L = await SN.loadLeaflet(); } catch (e) { res.textContent = e.message + ' Type the distance instead.'; return; }
+    try { L = await SN.loadLeaflet(); } catch (e) { res.textContent = e.message + ' Type it instead.'; return; }
     if (!$('#mBox', body)) return;
     map = L.map($('#mBox', body), { zoomControl: true, attributionControl: true }).setView([45.4642, 9.19], 16);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
@@ -841,13 +929,13 @@
       if (pts.length === 2) {
         L.polyline(pts, { color: '#AC2B30', weight: 3, dashArray: '6 6' }).addTo(layer);
         const d = map.distance(pts[0], pts[1]);
-        res.innerHTML = `<b>${nf(d, 0)} m</b> apart${d > 30 ? ' (saved as 30: nothing within 30 m)' : ''}`;
+        res.innerHTML = `<b>${nf(d, 0)} m</b>${d > 30 ? ' (over 30: saved as 30)' : ''}`;
         use.disabled = false; use.dataset.v = String(Math.min(30, Math.round(d)));
-      } else { res.textContent = pts.length ? 'Now tap the wall opposite.' : 'Tap your window first.'; use.disabled = true; }
+      } else { res.textContent = pts.length ? 'Now the wall opposite' : 'Tap your window'; use.disabled = true; }
     };
     map.on('click', e => { if (pts.length >= 2) pts = []; pts.push(e.latlng); draw(); });
     $('#mReset', body).addEventListener('click', () => { pts = []; draw(); });
-    use.addEventListener('click', () => { cur.answers.ODIST = use.dataset.v; cur.meta.odistFromMap = true; touch(); closeSheet(); rerenderStep(); toast(`Saved: ${use.dataset.v} m.`); });
+    use.addEventListener('click', () => { cur.answers.ODIST = use.dataset.v; cur.meta.odistFromMap = true; touch(); closeSheet(); rerenderStep(); toast(`Saved: ${use.dataset.v} m`); });
   }
 
   // ---------- Tool: weather ----------
@@ -856,7 +944,7 @@
   function saveLater(s) { s.updated = Date.now(); clearTimeout(saveTimer); saveTimer = setTimeout(persist, 250); }
   function stillOn(s, step) { return cur === s && curStep === step && location.hash.endsWith('/' + step); }
   async function checkWeather(which, btn) {
-    const s = cur, step = curStep, old = btn.textContent; btn.disabled = true; btn.textContent = 'Checking the weather…';
+    const s = cur, step = curStep, old = btn.innerHTML; btn.disabled = true; btn.innerHTML = IC.cloud + '<span>Checking…</span>';
     try {
       const loc = await SN.getLocation(); const w = await SN.weatherNow(loc);
       const prev = s.answers[which];
@@ -865,10 +953,10 @@
       saveLater(s);
       if (!stillOn(s, step)) return;
       rerenderStep();
-      toast(w.kind === 'rain' ? 'It’s raining. Better to measure on a dry day.' : w.kind === 'wind' ? `Windy (${nf(w.wind, 0)} km/h). Better to measure on a calmer day.` : `Dry, wind ${nf(w.wind, 0)} km/h. Choose windows open or closed.`, 4200);
+      toast(w.kind === 'rain' ? 'Raining. Better on a dry day.' : w.kind === 'wind' ? `Windy, ${nf(w.wind, 0)} km/h. Better on a calm day.` : `Dry, wind ${nf(w.wind, 0)} km/h. Pick open or closed.`, 4200);
     } catch (e) {
-      btn.disabled = false; btn.textContent = old;
-      if (stillOn(s, step)) toast(e && e.name !== 'TypeError' && e.message ? e.message : 'Could not check the weather.', 4200);
+      btn.disabled = false; btn.innerHTML = old;
+      if (stillOn(s, step)) toast(e && e.name !== 'TypeError' && e.message ? e.message : 'Couldn’t check the weather.', 4200);
     }
   }
 
@@ -876,9 +964,9 @@
   async function lookupNearby(btn) {
     const s = cur, step = curStep, sub = btn.querySelector('.tx span'), old = sub.textContent; btn.disabled = true;
     try {
-      sub.textContent = 'Finding your location…';
+      sub.textContent = 'Finding you…';
       const loc = await SN.getLocation();
-      sub.textContent = 'Asking OpenStreetMap, this can take up to a minute…';
+      sub.textContent = 'Searching, up to a minute…';
       const nb = await SN.nearby(loc);
       const keep = x => x ? { name: x.name, min: Math.round(x.min * 10) / 10, d: Math.round(x.d) } : null;
       s.meta.nearby = { park: keep(nb.park), food: keep(nb.food), pharmacy: keep(nb.pharmacy), transport: keep(nb.transport), at: Date.now() };
@@ -894,12 +982,12 @@
         if (n.park && n.park.min <= 5) { s.answers.CC2 = '4'; s.meta.mapFilled.CC2 = '4'; filled.push('park'); }
       }
       saveLater(s);
-      if (!stillOn(s, step)) { toast(`Nearby places saved for “${s.name || s.code}”.`, 3600); if (cur === s) live(); return; }
+      if (!stillOn(s, step)) { toast(`Nearby places saved for “${s.name || s.code}”`, 3600); if (cur === s) live(); return; }
       rerenderStep();
-      toast(filled.length ? 'Filled in from the map. Check the answers below.' : 'Done. Use the list to answer the questions below.', 3600);
+      toast(filled.length ? 'Filled in from the map. Check below.' : 'Done. Use the list below.', 3600);
     } catch (e) {
       btn.disabled = false; sub.textContent = old;
-      if (stillOn(s, step)) toast(e && e.name !== 'TypeError' && e.message ? e.message : 'Could not look up what’s nearby.', 4200);
+      if (stillOn(s, step)) toast(e && e.name !== 'TypeError' && e.message ? e.message : 'Couldn’t look up nearby places.', 4200);
     }
   }
 
@@ -943,7 +1031,7 @@
   function importJson(file) {
     const fr = new FileReader();
     fr.onload = () => {
-      const notOurs = /\.csv$/i.test(file.name) ? 'That’s the CSV file, which is for spreadsheets. Import the JSON file instead.' : 'That isn’t a JEAME Index file. Choose a .json file saved from this app.';
+      const notOurs = /\.csv$/i.test(file.name) ? 'That’s the CSV. Import the JSON file instead.' : 'Not a JEAME Index file. Choose a .json saved from this app.';
       let d; try { d = JSON.parse(fr.result); } catch (e) { toast(notOurs, 4200); return; }
       try {
         const list = Array.isArray(d) ? d : d && Array.isArray(d.spaces) ? d.spaces : d && d.space ? [d.space] : null;
@@ -968,10 +1056,10 @@
         if (added) parts.push(`${added} new space${added === 1 ? '' : 's'}`);
         if (updated) parts.push(`${updated} updated`);
         if (same) parts.push(`${same} already here`);
-        toast(added || updated ? `Imported: ${parts.join(', ')}.` : same ? 'Nothing new: everything in this file is already here.' : 'Nothing to import in this file.', 3600); go('#/');
-      } catch (e) { toast('Something in that file couldn’t be read, so nothing was imported.', 4200); }
+        toast(added || updated ? `Imported: ${parts.join(', ')}` : same ? 'Nothing new: it’s all here already.' : 'Nothing to import.', 3600); go('#/');
+      } catch (e) { toast('Couldn’t read that file. Nothing imported.', 4200); }
     };
-    fr.onerror = () => toast('That file couldn’t be opened.', 4200);
+    fr.onerror = () => toast('Couldn’t open that file.', 4200);
     fr.readAsText(file);
   }
 
@@ -984,9 +1072,9 @@
     'room.width': { lo: 1, hi: 30, min: 0, gt: true, max: 100, u: 'm', cm: true },
     'room.area': { lo: 4, hi: 600, min: 0, gt: true, max: 5000, u: 'm²' },
     'room.ceil': { lo: 2, hi: 8, min: 1.5, max: 30, u: 'm', cm: true },
-    'win.w': { lo: 0.2, hi: 8, min: 0, gt: true, max: 30, u: 'm', cm: true, usual: 'windows are usually 0.4–3 m wide' },
-    'win.h': { lo: 0.2, hi: 5, min: 0, gt: true, max: 20, u: 'm', cm: true, usual: 'windows are usually 0.5–3 m tall' },
-    'win.s': { lo: 0, hi: 3, min: 0, max: 20, u: 'm', cm: true, usual: 'usually 0–1.2 m off the floor' },
+    'win.w': { lo: 0.2, hi: 8, min: 0, gt: true, max: 30, u: 'm', cm: true, usual: 'usually 0.4–3 m wide' },
+    'win.h': { lo: 0.2, hi: 5, min: 0, gt: true, max: 20, u: 'm', cm: true, usual: 'usually 0.5–3 m tall' },
+    'win.s': { lo: 0, hi: 3, min: 0, max: 20, u: 'm', cm: true, usual: 'usually 0–1.2 m' },
     'answers.Q1': { lo: 20, hi: 110, min: 0, max: 140, u: 'dB' },
     'answers.QN1': { lo: 20, hi: 110, min: 0, max: 140, u: 'dB' },
     'answers.CS1': { lo: 30, hi: 110, min: 0, max: 140, u: 'dB' },
@@ -1008,18 +1096,18 @@
     const R = RULES[ruleKey(path)];
     if (raw === '' || raw == null) return null;
     const v = num(raw);
-    if (v == null) return { msg: 'That isn’t a number, so it isn’t counted.', counted: false };
+    if (v == null) return { msg: 'Not a number, so it’s ignored.', counted: false };
     if (!R) return null;
     const u = R.u ? ' ' + R.u : '';
     let fix = null;
     if (R.cm && R.hi != null && v > R.hi && v / 100 >= R.lo && v / 100 <= R.hi) fix = Math.round(v) / 100;
     if (!usable(R, v)) {
-      if (R.gt ? v <= R.min : v < R.min) return { msg: R.min > 0 && !R.gt ? `It has to be at least ${nf(R.min, 2)}${u}, so it isn’t counted.` : R.gt ? 'It has to be more than 0, so it isn’t counted.' : 'It can’t be negative, so it isn’t counted.', counted: false };
-      return { msg: `${nf(v, 2)}${u} can’t be right, so it isn’t counted.`, counted: false, fix };
+      if (R.gt ? v <= R.min : v < R.min) return { msg: R.min > 0 && !R.gt ? `Must be at least ${nf(R.min, 2)}${u}, so it’s ignored.` : R.gt ? 'Must be more than 0, so it’s ignored.' : 'Can’t be negative, so it’s ignored.', counted: false };
+      return { msg: `${nf(v, 2)}${u} can’t be right, so it’s ignored.`, counted: false, fix };
     }
     if (R.int && Math.round(v) !== v) return { msg: 'Use a whole number.', counted: true };
-    if (R.ofSeats) { const st = num(s.seats); if (st && v > st) return { msg: `That’s more than the ${nf(st, 0)} seats.`, counted: true }; }
-    if (R.lo != null && (v < R.lo || v > R.hi)) return { msg: R.usual ? `Check this: ${R.usual}.` : `Check this: ${nf(v, 2)}${u} looks unusual.`, counted: true, fix };
+    if (R.ofSeats) { const st = num(s.seats); if (st && v > st) return { msg: `More than the ${nf(st, 0)} seats.`, counted: true }; }
+    if (R.lo != null && (v < R.lo || v > R.hi)) return { msg: R.usual ? `Check: ${R.usual}.` : `Check: ${nf(v, 2)}${u} is unusual.`, counted: true, fix };
     return null;
   }
   // a copy of the space without the values that can't be right, so a slip never turns into a score
@@ -1056,14 +1144,17 @@
       el = $(`[data-warn="windows.${m[1]}"]`); const w = cur.windows[m[1]] || {}; j = null;
       for (const [k, name] of [['w', 'Width'], ['h', 'Height'], ['s', 'Off floor']]) {
         const jj = judge(`windows.${m[1]}.${k}`, w[k]);
-        if (jj) { j = Object.assign({}, jj, { msg: `${name}: ${jj.msg.replace(/^Check this: /, '').replace(/^[A-Z](?=[a-z’])/, c => c.toLowerCase())}` }); fixPath = `windows.${m[1]}.${k}`; break; }
+        if (jj) { j = Object.assign({}, jj, { msg: `${name}: ${jj.msg.replace(/^Check: /, '').replace(/^[A-Z](?=[a-z’])/, c => c.toLowerCase())}` }); fixPath = `windows.${m[1]}.${k}`; break; }
       }
     }
     if (el) {
-      el.innerHTML = j ? esc(j.msg) + (j.fix != null ? ` Typed in centimetres? <button class="linkbtn" type="button" data-act="fixcm" data-path="${fixPath}" data-v="${j.fix}">Use ${nfx(j.fix, 2)} m</button>` : '') : '';
+      el.innerHTML = j ? IC.warn + '<span>' + esc(j.msg) + (j.fix != null ? ` <button class="linkbtn" type="button" data-act="fixcm" data-path="${fixPath}" data-v="${j.fix}">Meant ${nfx(j.fix, 2)} m?</button>` : '') + '</span>' : '';
       el.hidden = !j;
     }
-    const inp = $(`[data-bind="${path}"]`); if (inp) inp.setAttribute('aria-invalid', j ? 'true' : 'false');
+    // each box is marked by its own value (a window card shares one warning line, not one red border)
+    const mark = p => { const inp = $(`[data-bind="${p}"]`); if (inp) inp.setAttribute('aria-invalid', judge(p, getPath(cur, p)) ? 'true' : 'false'); };
+    if (m) ['w', 'h', 's'].forEach(k => mark(`windows.${m[1]}.${k}`));
+    else { const inp = $(`[data-bind="${path}"]`); if (inp) inp.setAttribute('aria-invalid', j ? 'true' : 'false'); }
   }
   // the room's area follows depth × width until it is typed by hand; emptied, it follows again
   function autoArea(fillInput = true) {
@@ -1165,7 +1256,7 @@
         const p = t.dataset.path, v = String(Number(t.dataset.v)); setPath(cur, p, v);
         const inp = $(`[data-bind="${p}"]`); if (inp) inp.value = v;
         if (p === 'room.depth' || p === 'room.width') autoArea();
-        touch(); checkRange(p, v); live(); toast(`Changed to ${nfx(Number(v), 2)} m.`); break;
+        touch(); checkRange(p, v); live(); toast(`Changed to ${nfx(Number(v), 2)} m`); break;
       }
       case 'compass': openCompass(); break;
       case 'sky': openSky(); break;
@@ -1183,11 +1274,11 @@
           space: cur }, null, 2), 'application/json'); break; }
       case 'export-json': if (!spaces.length) { toast('Nothing to save yet.'); break; } download(`jeame-index-all-${stamp()}.json`, JSON.stringify({ app: 'JEAME Index', method: E.METHOD_VERSION, exported: new Date().toISOString(), spaces }, null, 2), 'application/json'); break;
       case 'export-csv': if (!spaces.length) { toast('Nothing to save yet.'); break; } download(`jeame-index-all-${stamp()}.csv`, csvAll(), 'text/csv;charset=utf-8'); break;
-      case 'debug': copyText(debugReport(cur)).then(ok => toast(ok ? 'Report copied. Paste it into a message to Claude.' : 'Could not copy. Use Save file instead.')); break;
-      case 'delete': confirmSheet('Delete this space?', `“${esc(cur.name || cur.code)}” and all its answers will be removed from this phone. This can’t be undone.`, 'Delete', () => {
+      case 'debug': copyText(debugReport(cur)).then(ok => toast(ok ? 'Report copied. Paste it to Claude.' : 'Couldn’t copy. Use Save file.')); break;
+      case 'delete': confirmSheet('Delete this space?', `“${esc(cur.name || cur.code)}” and its answers. This can’t be undone.`, 'Delete', () => {
         spaces = spaces.filter(s => s.id !== cur.id); persist(); toast('Deleted.'); go('#/');
       }); break;
-      case 'wipe': if (!spaces.length) { toast('There’s nothing to delete.'); break; } confirmSheet('Delete everything?', `All ${spaces.length} space${spaces.length === 1 ? '' : 's'} on this phone will be removed. Save a file first if you want to keep them. This can’t be undone.`, 'Delete everything', () => {
+      case 'wipe': if (!spaces.length) { toast('Nothing to delete.'); break; } confirmSheet('Delete everything?', `All ${spaces.length} space${spaces.length === 1 ? '' : 's'} on this phone. Save a file first to keep them. This can’t be undone.`, 'Delete everything', () => {
         spaces = []; persist(); toast('Everything deleted.'); go('#/');
       }); break;
     }
