@@ -490,7 +490,9 @@
     /* ---------- SECTIONS ---------- */
     section.cat{
       min-height:60vh;
-      padding:120px 8vw;
+      /* top padding sets where the section title sits under its number
+         (.num at 46px) - kept close so "01" and the title read as a pair */
+      padding:86px 8vw 120px;
       border-top:1px solid #1c1c1c;
       position:relative;
     }
@@ -506,7 +508,7 @@
     }
     .spine-sq{
       position:absolute;
-      top:calc(120px + clamp(19px, 2.49vw, 48px) * 0.55); left:5.4vw;
+      top:calc(86px + clamp(19px, 2.49vw, 48px) * 0.55); left:5.4vw;
       width:clamp(20px,1.9vw,36px);height:clamp(20px,1.9vw,36px);
       transform:translate(-50%,-50%);
       background:var(--dot-color, #1d1d1b);
@@ -529,7 +531,7 @@
     @media (max-width:640px){
       .spine-line{ left:4vw; }
       section.cat .num{ left:10vw; }
-      .spine-sq{ left:4vw; width:13px; height:13px; top:calc(90px + clamp(19px, 2.49vw, 48px) * 0.55); }
+      .spine-sq{ left:4vw; width:13px; height:13px; top:calc(74px + clamp(19px, 2.49vw, 48px) * 0.55); }
     }
     /* Dot sits level with the section heading, so the title reads off it
        directly - same continuity as the CV's dot-beside-header pairing. */
@@ -720,7 +722,7 @@
     .tile.has-art:hover .logo-art{ opacity:0.85; }
 
     /* ---------- EDITORIAL INDEX (Interior Design section) ---------- */
-    .index{margin-top:56px;border-top:1px solid #1c1c1c;position:relative;}
+    .index{margin-top:24px;border-top:1px solid #1c1c1c;position:relative;}
     .row{
       display:grid;grid-template-columns:150px 1fr auto 28px;align-items:center;gap:26px;
       padding:34px 0;border-bottom:1px solid #1c1c1c;position:relative;
@@ -878,6 +880,53 @@
       .cat-hint-mobile{display:block;}
     }
 
+    /* ---------- ONE PROJECT LIST (Interior / Product / Urban merged) ----------
+       All projects sit in one tight list inside section#projects. Each
+       category is a .cat-group (keeping the old #interior/#product/#urban
+       ids, so the header nav, hero shapes and "Back to ..." links still land
+       on the right group). The category name runs vertically ON the spine
+       line, in the category's colour, with a small square marking where the
+       group starts - the spine itself becomes the category axis. */
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
+    section.cat-projects{ min-height:0; padding-bottom:90px; }
+    .cat-group{ position:relative; scroll-margin-top:72px; }
+    .cat-group + .cat-group{ border-top:2px solid #1c1c1c; }
+    .cat-label{
+      --sq:clamp(12px,0.9vw,16px);
+      position:absolute; bottom:0;
+      /* square centred on the horizontal line above the group (the 2px
+         divider, or the list's top border for the first group) */
+      top:calc(var(--sq) / -2 - 1px);
+      /* sits centred on the page spine (5.4vw), measured from the section's
+         8vw content edge */
+      left:calc(5.4vw - 8vw);
+      transform:translateX(-50%);
+      display:flex; flex-direction:column; align-items:center;
+      pointer-events:none; z-index:3;
+    }
+    .cat-label-sq{
+      flex:none;
+      width:var(--sq); height:var(--sq);
+      background:var(--group-color);
+    }
+    .cat-label-text{
+      writing-mode:vertical-rl; transform:rotate(180deg);
+      /* rotated 180deg, so padding-bottom shows as the gap at the top:
+         one character (1em) of blank space under the square */
+      padding:8px 0 1em;
+      background:var(--paper);
+      font-family:'Arial Black','Arial',sans-serif; font-weight:900;
+      font-size:clamp(10px,0.72vw,13px); letter-spacing:0.12em;
+      text-transform:uppercase; white-space:nowrap; line-height:1;
+      color:var(--group-color);
+    }
+    @media (max-width:640px){
+      section.cat-projects{ padding-bottom:70px; }
+      .cat-label{ left:calc(4vw - 10vw); }
+      .cat-label{ --sq:10px; }
+      .cat-label-text{ font-size:9px; letter-spacing:0.1em; }
+    }
+
     /* ---------- ABOUT / FOOTER ---------- */
     footer{
       padding:100px 8vw 60px;
@@ -975,7 +1024,7 @@
     }
     .back-to-top:hover .bt-arrow{ transform:translateY(-3px); }
     @media (max-width:640px){
-      section.cat{padding:90px 6vw 90px 10vw;}
+      section.cat{padding:74px 6vw 90px 10vw;}
       .row .yr{display:none;}
       .preview{display:none;}
     }
@@ -1099,6 +1148,28 @@
     @media (max-width:640px){
       .po-gallery .po-gallery-tile{ height:150px; width:calc(150px * 4 / 3); }
     }
+    /* ---------- PROJECT GALLERY: De Stijl grid (see renderGalleryTiles) ----------
+       Every plane is positioned in whole device pixels by layout() in JS,
+       over the black ground, so all lines (inside, between panels and the
+       outer frame) are one exact thickness. Planes are sized to their
+       image's proportions, so "cover" trims at most a pixel. */
+    .po-gallery.po-mondrian{
+      display:block; position:relative; overflow:hidden; scroll-snap-type:none;
+      background:#0A0A0A; padding:0;
+    }
+    .po-gallery.po-mondrian > *{ position:absolute; }
+    .po-gallery.po-mondrian .po-gallery-tile{
+      opacity:1; background:#2a2a28; overflow:hidden;
+    }
+    .po-gallery.po-mondrian .po-gallery-tile img,
+    .po-gallery.po-mondrian .po-gallery-tile video{
+      width:100%; height:100%; display:block; object-fit:cover;
+      opacity:0; transition:opacity .45s ease;
+    }
+    .po-gallery.po-mondrian .po-gallery-tile.ready img,
+    .po-gallery.po-mondrian .po-gallery-tile.ready video{ opacity:1; }
+    .po-gallery.po-mondrian .po-gallery-tile.ready:hover img,
+    .po-gallery.po-mondrian .po-gallery-tile.ready:hover video{ opacity:.88; }
     /* Booklet cover between ABOUT and OVERVIEW (see PROJECT_BOOKLETS /
        setupProjectBooklet()): a third column of the section grid, opening
        straight into Prints. On wide screens layoutProjectBooklet() sizes it
@@ -2406,6 +2477,9 @@
     .po-next a:hover .po-next-title{color:var(--po-accent,var(--red));}
     .po-next .po-next-text{display:flex;flex-direction:column;gap:8px;}
     .po-next .label{font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#999;}
+    /* "label" is also the hero's shape-title class (absolute, centred, hidden
+       until hover) - reset all of that here so "Next up" shows in place. */
+    .po-next .label{position:static;left:auto;top:auto;width:auto;transform:none;opacity:1;text-align:left;white-space:normal;font-family:'Arial',sans-serif;pointer-events:auto;}
     .po-next-title{
       font-family:'Arial Black','Arial',sans-serif;font-weight:900;
       font-size:clamp(24px,4.5vw,44px);text-transform:uppercase;letter-spacing:-0.02em;line-height:1.05;
@@ -2634,17 +2708,20 @@
 <!-- ===================== SECTIONS ===================== -->
 <div class="spine-wrap">
 <div class="spine-line"></div>
-<section class="cat" id="interior" style="--dot-color:#283583;">
+<section class="cat cat-projects" id="projects" style="--dot-color:var(--black);">
   <span class="spine-dot"></span>
   <span class="spine-sq"></span>
   <div class="num">01</div>
-  <div class="cat-head"><h2>Interior</h2></div>
-  <p class="cat-hint cat-hint-desktop">Hover a project for a sketch. Click the mark to open it.</p>
+  <div class="cat-head"><h2>Projects</h2></div>
+  <p class="cat-hint cat-hint-desktop">Hover a project for a sketch. Click it to open.</p>
   <p class="cat-hint cat-hint-mobile">Tap a project to preview it, tap again to open it.</p>
-  <div class="cat-preview" id="catPreview-interior"><img alt=""><button type="button" class="cat-preview-close" aria-label="Close preview">&uarr;</button></div>
+  <div class="cat-preview" id="catPreview-projects"><img alt=""><button type="button" class="cat-preview-close" aria-label="Close preview">&uarr;</button></div>
 
   <div class="index">
-
+  <div class="cat-group" id="interior" style="--group-color:#283583;">
+    <div class="cat-label" aria-hidden="true"><span class="cat-label-sq"></span><span class="cat-label-text">Interior</span></div>
+    <h3 class="sr-only">Interior</h3>
+    <div class="rows">
     <a class="row" href="#mechanisma" aria-label="View project: Mechanisma" style="--swatch-color:var(--orange);">
       <div class="row-swatch"></div>
       <div class="titleblock">
@@ -2717,20 +2794,13 @@
       <div class="yr">2025 <b>Solo</b></div>
     </div>
 
+  
+    </div>
   </div>
-</section>
-
-<section class="cat" id="product" style="--dot-color:#AC2B30;">
-  <span class="spine-dot"></span>
-  <span class="spine-sq"></span>
-  <div class="num">02</div>
-  <div class="cat-head"><h2>Product</h2></div>
-  <p class="cat-hint cat-hint-desktop">Hover a project for a sketch. Click the mark to open it.</p>
-  <p class="cat-hint cat-hint-mobile">Tap a project to preview it, tap again to open it.</p>
-  <div class="cat-preview" id="catPreview-product"><img alt=""><button type="button" class="cat-preview-close" aria-label="Close preview">&uarr;</button></div>
-
-  <div class="index">
-
+  <div class="cat-group" id="product" style="--group-color:#AC2B30;">
+    <div class="cat-label" aria-hidden="true"><span class="cat-label-sq"></span><span class="cat-label-text">Product</span></div>
+    <h3 class="sr-only">Product</h3>
+    <div class="rows">
     <a class="row" href="#bornova" aria-label="View project: Bornova" style="--swatch-color:#14672f;">
       <div class="row-swatch"></div>
       <div class="titleblock">
@@ -2782,20 +2852,13 @@
       </div>
     </a>
 
+  
+    </div>
   </div>
-</section>
-
-<section class="cat" id="urban" style="--dot-color:#14672f;">
-  <span class="spine-dot"></span>
-  <span class="spine-sq"></span>
-  <div class="num">03</div>
-  <div class="cat-head"><h2>Urban and Spatial</h2></div>
-  <p class="cat-hint cat-hint-desktop">Hover a project for a sketch. Click the mark to open it.</p>
-  <p class="cat-hint cat-hint-mobile">Tap a project to preview it, tap again to open it.</p>
-  <div class="cat-preview" id="catPreview-urban"><img alt=""><button type="button" class="cat-preview-close" aria-label="Close preview">&uarr;</button></div>
-
-  <div class="index">
-
+  <div class="cat-group" id="urban" style="--group-color:#14672f;">
+    <div class="cat-label" aria-hidden="true"><span class="cat-label-sq"></span><span class="cat-label-text">Urban &amp; Spatial</span></div>
+    <h3 class="sr-only">Urban and Spatial</h3>
+    <div class="rows">
     <a class="row" href="#demy" aria-label="View project: DEMY" style="--swatch-color:#cba4cc;">
       <div class="row-swatch"></div>
       <div class="titleblock">
@@ -2831,13 +2894,16 @@
         <img src="renders/rml-link.png" alt="RML Link sketch" onerror="handleRowImgError(this)">
       </div>
     </a>
+  
+    </div>
+  </div>
   </div>
 </section>
 
 <section class="cat" id="stories" style="--dot-color:#f79e20;">
   <span class="spine-dot"></span>
   <span class="spine-sq"></span>
-  <div class="num">04</div>
+  <div class="num">02</div>
   <div class="cat-head"><h2>Stories</h2></div>
 
   <div class="index">
@@ -2966,6 +3032,21 @@
   }
   window.addEventListener('hashchange', unlockForHash);
   unlockForHash();
+  // A link straight to a part of the main page (e.g. jeame.space/#product)
+  // arrives while the page is still scroll-locked, so the browser's own
+  // jump to the anchor never happens. Do it once the page is unlocked.
+  // Overlay pages (projects, CV, Stories pages) handle themselves.
+  (function(){
+    const id = decodeURIComponent((location.hash || '').slice(1));
+    if(!id) return;
+    const target = document.getElementById(id);
+    if(!target || target.closest('#top') || !target.closest('.spine-wrap, footer')) return;
+    // instant, not the page's smooth scrolling, which later layout shifts
+    // (images arriving) were interrupting
+    const go = () => target.scrollIntoView({block:'start', behavior:'instant'});
+    requestAnimationFrame(go);
+    window.addEventListener('load', () => { go(); setTimeout(go, 300); }, {once:true});
+  })();
 
   // Row thumbnails are written as <img src="renders/{key}.png" ...>. If the
   // person's actual file is a .jpg instead, try that once before giving up
@@ -3020,7 +3101,7 @@
   // project links (<a class="row">) with a parseable date participate;
   // placeholder rows (row-upcoming, Stories' "Coming soon" entries) are left
   // exactly where they were authored, appended after the dated ones.
-  document.querySelectorAll('section.cat .index').forEach(indexEl => {
+  document.querySelectorAll('.cat-group .rows, #stories .index').forEach(indexEl => {
     const dated = [];
     const rest = [];
     Array.from(indexEl.children).forEach(row => {
@@ -4606,6 +4687,9 @@
 
   function renderGalleryTiles(galleryEl, items, accent){
     galleryEl.innerHTML = '';
+    galleryEl.classList.remove('po-mondrian');
+    galleryEl.style.height = '';
+    galleryEl.style.width = '';
     if(!items.length){
       // Nothing uploaded yet for this project: a few plain placeholder tiles
       // so the section still reads sensibly. Not clickable.
@@ -4617,33 +4701,246 @@
       }
       return;
     }
-    items.forEach((item, i) => {
-      const tile = document.createElement('div');
-      tile.className = 'po-gallery-tile has-img';
-      tile.style.background = accent;
-      let media;
+    // De Stijl grid, worked out from the images themselves.
+    // The rules borrowed from the style (not a copy of any painting):
+    //  - the field is divided by straight lines that cut all the way across
+    //    a rectangle, either vertically or horizontally, again and again
+    //    (a "guillotine" split), with one line weight everywhere;
+    //  - balance is asymmetric: one dominant plane, smaller planes grouped
+    //    beside it, never an even 50/50 split at the top;
+    //  - colour is sparse: one small flat plane per panel, in the palette.
+    // Every image is a plane cut to its own aspect ratio, so nothing is
+    // cropped: two planes side by side have aspect a1 + a2, two stacked have
+    // 1 / (1/a1 + 1/a2). For each panel of 3-5 images, every possible split
+    // tree (plus where the colour plane goes and its shape) is scored and
+    // the best one is drawn.
+    galleryEl.classList.add('po-mondrian');
+    const token = galleryEl.dataset.loadToken;
+    const aspectOf = item => new Promise(res => {
       if(item.type === 'video'){
-        media = document.createElement('video');
-        media.src = item.src;
-        media.muted = true;
-        media.loop = true;
-        media.autoplay = true;
-        media.playsInline = true;
-        media.setAttribute('playsinline', '');
-        media.setAttribute('aria-hidden', 'true');
+        const v = document.createElement('video');
+        v.preload = 'metadata';
+        v.onloadedmetadata = () => res(v.videoWidth / v.videoHeight || 1.5);
+        v.onerror = () => res(1.5);
+        v.src = item.src;
       } else {
-        media = document.createElement('img');
-        media.alt = '';
-        media.src = item.src;
+        const im = new Image();
+        im.onload = () => res(im.naturalWidth / im.naturalHeight || 1.5);
+        im.onerror = () => res(1.5);
+        im.src = item.src;
       }
-      tile.appendChild(media);
-      const expand = document.createElement('span');
-      expand.className = 'gt-expand';
-      expand.textContent = '\u2921';
-      expand.setAttribute('aria-hidden', 'true');
-      tile.appendChild(expand);
-      tile.addEventListener('click', () => openLightboxFromGallery(galleryEl, i));
-      galleryEl.appendChild(tile);
+    });
+    Promise.all(items.map(aspectOf)).then(aspects => {
+      if(galleryEl.dataset.loadToken !== token) return;
+      const narrow = galleryEl.clientWidth < 700;
+      // Panel sizes: varied, never leaving a single image on its own at the end.
+      const SIZES = narrow ? [3, 2, 3] : [4, 5, 3, 4];
+      const panels = [];
+      for(let i = 0, k = 0; i < items.length; k++){
+        let n = SIZES[k % SIZES.length];
+        if(items.length - (i + n) === 1) n++;
+        n = Math.min(n, items.length - i);
+        panels.push(Array.from({length: n}, (_, j) => i + j));
+        i += n;
+      }
+      const TARGETS = narrow ? [0.95, 1.2, 0.8] : [1.75, 2.15, 1.5, 1.95];
+      const COLOURS = ['var(--red)', 'var(--blue)', 'var(--orange)'];
+      const FREE_ASPECTS = [0.22, 0.45, 0.9, 1.8, 3.6];
+      // smallest allowed image side, as a share of the panel width - larger
+      // on phones so no picture ends up thumbnail-sized
+      const MIN_SIDE = narrow ? 0.3 : 0.17;
+      const imgTiles = [];
+
+      // All split trees over an ordered list of leaves.
+      const shapeCache = {};
+      function shapes(lo, hi){
+        const key = lo + ',' + hi;
+        if(shapeCache[key]) return shapeCache[key];
+        const out = [];
+        if(lo === hi) out.push({leaf: lo});
+        else for(let m = lo; m < hi; m++){
+          const L = shapes(lo, m), R = shapes(m + 1, hi);
+          for(const l of L) for(const r of R){ out.push({dir:'v', l, r}); out.push({dir:'h', l, r}); }
+        }
+        return shapeCache[key] = out;
+      }
+      function aspectTree(t, asp){
+        if(t.leaf !== undefined) return asp[t.leaf];
+        const a1 = aspectTree(t.l, asp), a2 = aspectTree(t.r, asp);
+        return t.dir === 'v' ? a1 + a2 : 1 / (1 / a1 + 1 / a2);
+      }
+      // Lays the tree into x/y/w/h fractions of a panel of width 1.
+      function place(t, asp, x, y, w, h, out){
+        if(t.leaf !== undefined){ out[t.leaf] = {x, y, w, h}; return; }
+        const a1 = aspectTree(t.l, asp), a2 = aspectTree(t.r, asp);
+        if(t.dir === 'v'){
+          const w1 = w * a1 / (a1 + a2);
+          place(t.l, asp, x, y, w1, h, out); place(t.r, asp, x + w1, y, w - w1, h, out);
+        } else {
+          const h1 = h * (1 / a1) / (1 / a1 + 1 / a2);
+          place(t.l, asp, x, y, w, h1, out); place(t.r, asp, x, y + h1, w, h - h1, out);
+        }
+      }
+      function score(t, asp, freeIdx, target){
+        const A = aspectTree(t, asp);
+        const rects = [];
+        place(t, asp, 0, 0, 1, 1 / A, rects);
+        const total = 1 / A;
+        let sc = Math.abs(Math.log(A / target)) * 4;
+        let maxShare = 0;
+        rects.forEach((r, i) => {
+          const share = r.w * r.h / total;
+          const side = Math.min(r.w, r.h);
+          if(i === freeIdx){
+            if(share < 0.03) sc += (0.03 - share) * 60;
+            if(share > 0.13) sc += (share - 0.13) * 40;
+            if(side < 0.035) sc += 3;
+          } else {
+            maxShare = Math.max(maxShare, share);
+            if(side < MIN_SIDE) sc += (MIN_SIDE - side) * 25;
+          }
+        });
+        // one dominant plane
+        if(maxShare < 0.32) sc += (0.32 - maxShare) * 12;
+        if(maxShare > 0.62) sc += (maxShare - 0.62) * 12;
+        // asymmetric first cut
+        const a1 = aspectTree(t.l, asp), a2 = aspectTree(t.r, asp);
+        const split = t.dir === 'v' ? a1 / (a1 + a2) : (1 / a1) / (1 / a1 + 1 / a2);
+        if(Math.abs(split - 0.5) < 0.12) sc += 1.2;
+        return sc;
+      }
+
+      // 1) choose the best split tree for each panel (proportions only)
+      const chosen = panels.map((idxs, pi) => {
+        const n = idxs.length + 1;               // images + one colour plane
+        const target = TARGETS[pi % TARGETS.length];
+        let best = null;
+        for(let freePos = 0; freePos < n; freePos++){
+          for(const fa of FREE_ASPECTS){
+            const asp = [];
+            let k = 0;
+            for(let j = 0; j < n; j++) asp.push(j === freePos ? fa : aspects[idxs[k++]]);
+            for(const t of shapes(0, n - 1)){
+              const sc = score(t, asp, freePos, target);
+              if(!best || sc < best.sc) best = {sc, t, asp, freePos};
+            }
+          }
+        }
+        // leaf j -> its element
+        best.els = [];
+        let k = 0;
+        for(let j = 0; j < n; j++){
+          let cell;
+          if(j === best.freePos){
+            cell = document.createElement('div');
+            cell.className = 'po-mod-colour';
+            cell.style.background = COLOURS[pi % COLOURS.length];
+          } else {
+            const item = items[idxs[k++]];
+            cell = document.createElement('div');
+            cell.className = 'po-gallery-tile has-img';
+            let media;
+            if(item.type === 'video'){
+              media = document.createElement('video');
+              media.src = item.src;
+              media.muted = true; media.loop = true; media.autoplay = true; media.playsInline = true;
+              media.setAttribute('playsinline', '');
+              media.setAttribute('aria-hidden', 'true');
+            } else {
+              media = document.createElement('img');
+              media.alt = '';
+              media.decoding = 'async';
+              media.src = item.src;
+              // fade in once the (often very large) file has been decoded,
+              // instead of sitting as a black hole meanwhile
+              const shown = () => cell.classList.add('ready');
+              if(media.complete) shown();
+              else { media.addEventListener('load', shown, {once:true}); media.addEventListener('error', shown, {once:true}); }
+            }
+            if(item.type === 'video') cell.classList.add('ready');
+            cell.appendChild(media);
+            const expand = document.createElement('span');
+            expand.className = 'gt-expand';
+            expand.textContent = '\u2921';
+            expand.setAttribute('aria-hidden', 'true');
+            cell.appendChild(expand);
+            const idx = imgTiles.length;
+            imgTiles.push(cell);
+            // The shared lightbox reads "children" of whatever it's given,
+            // so hand it just the image cells, in reading order.
+            cell.addEventListener('click', () => openLightboxFromGallery({ children: imgTiles }, idx));
+          }
+          galleryEl.appendChild(cell);
+          best.els.push(cell);
+        }
+        return best;
+      });
+
+      // 2) lay everything out in whole device pixels, with the line width
+      //    built into the maths, so every line - between planes, between
+      //    panels and the outer frame - is exactly the same thickness.
+      //    A subtree's width as a function of its height is w = A*h + B
+      //    (B collects the lines inside it): side by side adds A and B plus
+      //    one line; stacked combines the inverses.
+      function affine(t, asp, g){
+        if(t.leaf !== undefined) return {A: asp[t.leaf], B: 0};
+        const L = affine(t.l, asp, g), R = affine(t.r, asp, g);
+        if(t.dir === 'v') return {A: L.A + R.A, B: L.B + R.B + g};
+        const A = 1 / (1 / L.A + 1 / R.A);
+        return {A, B: A * (L.B / L.A + R.B / R.A - g)};
+      }
+      function layout(){
+        if(galleryEl.dataset.loadToken !== token){
+          window.removeEventListener('resize', onResize);
+          return;
+        }
+        const dpr = window.devicePixelRatio || 1;
+        // The column width is rarely a whole number of pixels; the grid takes
+        // the nearest whole-pixel width below it so the right-hand frame line
+        // comes out as thick as the others.
+        galleryEl.style.width = '';
+        const Wraw = galleryEl.getBoundingClientRect().width;
+        if(!Wraw) return;
+        const W = Math.floor(Wraw * dpr) / dpr;
+        galleryEl.style.width = W + 'px';
+        const snap = v => Math.round(v * dpr) / dpr;
+        const g = Math.max(1 / dpr, snap(Math.min(11, Math.max(6, window.innerWidth * 0.006))));
+        const inner = snap(W - 2 * g);
+        function put(t, best, x, y, w, h){
+          if(t.leaf !== undefined){
+            const st = best.els[t.leaf].style;
+            st.left = x + 'px'; st.top = y + 'px'; st.width = w + 'px'; st.height = h + 'px';
+            return;
+          }
+          const L = affine(t.l, best.asp, g);
+          if(t.dir === 'v'){
+            const w1 = Math.min(w - g - 1 / dpr, Math.max(1 / dpr, snap(L.A * h + L.B)));
+            put(t.l, best, x, y, w1, h);
+            put(t.r, best, snap(x + w1 + g), y, snap(w - w1 - g), h);
+          } else {
+            const h1 = Math.min(h - g - 1 / dpr, Math.max(1 / dpr, snap((w - L.B) / L.A)));
+            put(t.l, best, x, y, w, h1);
+            put(t.r, best, x, snap(y + h1 + g), w, snap(h - h1 - g));
+          }
+        }
+        let y = g;
+        chosen.forEach(best => {
+          const T = affine(best.t, best.asp, g);
+          const H = snap((inner - T.B) / T.A);
+          put(best.t, best, g, y, inner, H);
+          y = snap(y + H + g);
+        });
+        galleryEl.style.height = y + 'px';
+      }
+      let resizeRaf = 0;
+      function onResize(){
+        cancelAnimationFrame(resizeRaf);
+        resizeRaf = requestAnimationFrame(layout);
+      }
+      if(galleryEl._jmResize) window.removeEventListener('resize', galleryEl._jmResize);
+      galleryEl._jmResize = onResize;
+      window.addEventListener('resize', onResize);
+      layout();
     });
   }
 
