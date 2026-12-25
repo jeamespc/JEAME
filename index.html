@@ -1844,6 +1844,64 @@
       .gb-viewer-nav{ width:38px; height:38px; font-size:16px; }
     }
 
+    /* ---------- APPS: one composition, one block per app ---------- */
+    /* The logo's own language at full size: heavy black bars, flat colour,
+       and every app is a block with its icon drawn big. To add an app, add an
+       .ap-block to #apps-page and give it a grid-area below. */
+    #apps-page{
+      display:none;
+      position:fixed; inset:0; z-index:6000;
+      background:#0A0A0A;
+      overflow:auto;
+    }
+    #apps-page.show{ display:flex; flex-direction:column; }
+    body.ap-open{ overflow:hidden; }
+    .ap-topbar{
+      flex:none; background:var(--paper);
+      display:flex; align-items:center; justify-content:space-between;
+      padding:26px 8vw;
+    }
+    .ap-topbar a{ color:var(--black); text-decoration:none; }
+    .ap-brand{ font-family:'Arial Black','Arial',sans-serif; font-weight:900; font-size:14px; letter-spacing:0.02em; }
+    .ap-back{ font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; }
+    .ap-grid{
+      flex:1 0 auto; display:grid; gap:12px; padding:12px 0;
+      grid-template-columns:1.55fr 1fr 0.24fr;
+      grid-template-rows:auto minmax(300px,1fr) 44px;
+      grid-template-areas:"title title green" "index track green" "index orange orange";
+    }
+    .ap-title{ grid-area:title; background:var(--paper); padding:22px 8vw 26px; }
+    .ap-title h2{ margin:0; font-family:'Arial Black','Arial',sans-serif; font-weight:900; font-size:clamp(30px,5.4vw,76px); line-height:1; letter-spacing:-0.03em; color:var(--black); }
+    .ap-block{ display:flex; flex-direction:column; justify-content:space-between; gap:24px; padding:clamp(20px,3vw,44px); min-width:0; }
+    .ap-block svg{ display:block; width:min(100%,32vh); min-width:150px; height:auto; }
+    .ap-block h3{ margin:0 0 8px; font-family:'Arial Black','Arial',sans-serif; font-weight:900; font-size:clamp(20px,2.3vw,32px); line-height:1.1; letter-spacing:-0.02em; }
+    .ap-block p{ margin:0; max-width:46ch; font-size:15px; line-height:1.5; }
+    .ap-index{ grid-area:index; background:var(--paper); color:var(--black); }
+    .ap-index svg{ margin-left:calc(8vw - clamp(20px,3vw,44px)); }
+    .ap-index div{ margin-left:calc(8vw - clamp(20px,3vw,44px)); }
+    .ap-track{ grid-area:track; background:#AC2B30; color:#fff; }
+    .ap-green{ grid-area:green; background:#14672F; }
+    .ap-orange{ grid-area:orange; background:#F59D23; }
+    @media (max-width:760px){
+      .ap-topbar{ padding:22px 4vw; }
+      .ap-grid{
+        gap:9px; padding:9px 0;
+        grid-template-columns:1fr 0.16fr;
+        grid-template-rows:auto auto auto minmax(40px,1fr);
+        grid-template-areas:"title title" "index green" "track track" "orange orange";
+      }
+      .ap-title{ padding:18px 4vw 20px; }
+      .ap-block{ padding:22px 4vw 24px; }
+      .ap-index svg, .ap-index div{ margin-left:0; }
+      .ap-block svg{ width:min(62%,230px); }
+    }
+    /* The coloured blocks slide in once, as the page opens. */
+    @keyframes apWipe{ from{ clip-path:inset(0 100% 0 0); } to{ clip-path:inset(0 0 0 0); } }
+    #apps-page.show .ap-track, #apps-page.show .ap-green, #apps-page.show .ap-orange{ animation:apWipe .6s cubic-bezier(.2,.8,.2,1) both; }
+    #apps-page.show .ap-green{ animation-delay:.12s; }
+    #apps-page.show .ap-orange{ animation-delay:.24s; }
+    @media (prefers-reduced-motion:reduce){ #apps-page.show .ap-grid > *{ animation:none; } }
+
     /* ---------- PHOTOGRAPHY: camera-screen page ---------- */
     /* Its own distinct language too, per Stories' promise: not a page you
        read so much as a device you look through - a digital camera's LCD,
@@ -2976,6 +3034,20 @@
       </div>
       <div class="yr">Ongoing</div>
     </a>
+
+    <a class="row" href="#apps" aria-label="View Apps" style="--swatch-color:#283583;">
+      <div class="row-swatch"></div>
+      <div class="titleblock">
+        <div class="tt">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect fill="#283583" width="24" height="24"/>
+          </svg>
+          <span>Apps</span>
+        </div>
+        <div class="row-desc">Designed and built by JEAME, from the idea to the screen.</div>
+      </div>
+      <div class="yr">Ongoing</div>
+    </a>
   </div>
 </section>
 
@@ -3385,7 +3457,7 @@
   }
 
   // Quick-jump list, shared by every hero shape that has more than one
-  // destination behind it. Stories' five sub-pages are fixed, hand-written
+  // destination behind it. Stories' six sub-pages are fixed, hand-written
   // here; the three category shapes are generated from PROJECT_ORDER/
   // PROJECTS (see the project data model) so this never needs hand-syncing
   // as projects are added, renamed, or reordered. Shown/hidden from inside
@@ -3398,7 +3470,8 @@
     { label:'Sketchbook', href:'#sketchbook', color:'#AC2B30' },
     { label:'Graphics', href:'#graphics', color:'#F59D23' },
     { label:'3D', href:'#threed', color:'#14672F' },
-    { label:'Photography', href:'#photography', color:'#0A0A0A' }
+    { label:'Photography', href:'#photography', color:'#0A0A0A' },
+    { label:'Apps', href:'#apps', color:'#283583' }
   ];
   function projectPopupItems(category){
     return (PROJECT_ORDER[category] || []).map(key => ({
@@ -4034,6 +4107,46 @@
       <button type="button" class="gb-viewer-nav gb-viewer-next" id="gbViewerNext" aria-label="Next render">&rarr;</button>
     </div>
     <div class="gb-viewer-strip" id="gbViewerStrip"></div>
+  </div>
+</div>
+
+<!-- ===================== APPS: one block per app ===================== -->
+<div id="apps-page" aria-hidden="true">
+  <div class="ap-topbar">
+    <a class="ap-brand" href="#top">JEAME</a>
+    <a class="ap-back" href="#stories">&larr; Back to Stories</a>
+  </div>
+  <div class="ap-grid">
+    <div class="ap-title"><h2>Apps</h2></div>
+    <article class="ap-block ap-index">
+      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path fill="#F59D23" d="M102.74 2.04 A98 98 0 0 1 192.32 67.13 L158.41 79.20 A62 62 0 0 0 101.73 38.02 Z"/>
+          <path fill="#283583" d="M194.01 72.33 A98 98 0 0 1 159.79 177.64 L137.83 149.12 A62 62 0 0 0 159.48 82.49 Z"/>
+          <path fill="#AC2B30" d="M155.37 180.86 A98 98 0 0 1 44.63 180.86 L64.97 151.16 A62 62 0 0 0 135.03 151.16 Z"/>
+          <path fill="#0A0A0A" d="M40.21 177.64 A98 98 0 0 1 5.99 72.33 L40.52 82.49 A62 62 0 0 0 62.17 149.12 Z"/>
+          <path fill="#14672F" d="M7.68 67.13 A98 98 0 0 1 97.26 2.04 L98.27 38.02 A62 62 0 0 0 41.59 79.20 Z"/>
+      </svg>
+      <div>
+        <h3>JEAME Index</h3>
+        <p>Scores how well a home or caf&eacute; looks after the people in it: light, quiet, privacy, flexibility and connection. In testing.</p>
+      </div>
+    </article>
+    <article class="ap-block ap-track">
+      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="20" cy="30" r="20" fill="#fff"/>
+          <rect x="62" y="21" width="138" height="18" fill="#fff"/>
+          <rect x="0" y="80" width="40" height="40" fill="#F59D23"/>
+          <rect x="62" y="91" width="98" height="18" fill="#fff"/>
+          <circle cx="20" cy="170" r="20" fill="#fff"/>
+          <rect x="62" y="161" width="120" height="18" fill="#fff"/>
+      </svg>
+      <div>
+        <h3>Application Tracker</h3>
+        <p>Keeps design studios, contacts and open positions in one list. Private use.</p>
+      </div>
+    </article>
+    <div class="ap-green" aria-hidden="true"></div>
+    <div class="ap-orange" aria-hidden="true"></div>
   </div>
 </div>
 
@@ -6116,6 +6229,28 @@ const EE_IKEA_BLOCKS = [
 
     window.addEventListener('hashchange', syncArchivesPage);
     syncArchivesPage();
+  })();
+
+  // ---------- APPS: one block per app ----------
+  (function(){
+    const page = document.getElementById('apps-page');
+    if(!page) return;
+    function syncAppsPage(){
+      const open = location.hash === '#apps';
+      page.classList.toggle('show', open);
+      page.setAttribute('aria-hidden', open ? 'false' : 'true');
+      document.body.classList.toggle('ap-open', open);
+      if(open){ window.scrollTo(0, 0); page.scrollTop = 0; }
+    }
+    [['.ap-back', 'stories'], ['.ap-brand', '']].forEach(([sel, hash]) => {
+      page.querySelector(sel).addEventListener('click', function(e){
+        e.preventDefault();
+        page.classList.remove('show');
+        location.hash = hash;
+      });
+    });
+    window.addEventListener('hashchange', syncAppsPage);
+    syncAppsPage();
   })();
 
   // ---------- PHOTOGRAPHY: camera-screen page ----------
