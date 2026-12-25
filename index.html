@@ -1873,9 +1873,15 @@
     .ap-title{ grid-area:title; background:var(--paper); padding:22px 8vw 26px; }
     .ap-title h2{ margin:0; font-family:'Arial Black','Arial',sans-serif; font-weight:900; font-size:clamp(30px,5.4vw,76px); line-height:1; letter-spacing:-0.03em; color:var(--black); }
     .ap-block{ display:flex; flex-direction:column; justify-content:space-between; gap:24px; padding:clamp(20px,3vw,44px); min-width:0; }
-    .ap-block svg{ display:block; width:min(100%,32vh); min-width:150px; height:auto; }
+    .ap-block svg{ display:block; width:min(100%,27vh); min-width:140px; height:auto; }
     .ap-block h3{ margin:0 0 8px; font-family:'Arial Black','Arial',sans-serif; font-weight:900; font-size:clamp(20px,2.3vw,32px); line-height:1.1; letter-spacing:-0.02em; }
     .ap-block p{ margin:0; max-width:46ch; font-size:15px; line-height:1.5; }
+    /* An app you can open is an <a>: the whole block is the link. */
+    a.ap-block{ text-decoration:none; }
+    .ap-open-link{ display:inline-block; margin-top:16px; font-family:'Arial Black','Arial',sans-serif; font-weight:900; font-size:16px; border-bottom:4px solid currentColor; padding-bottom:3px; transition:padding-right .25s cubic-bezier(.2,.8,.2,1); }
+    @media (hover:hover) and (pointer:fine){ a.ap-block:hover .ap-open-link{ padding-right:44px; } }
+    a.ap-block:active .ap-open-link{ padding-right:44px; }
+    a.ap-block:focus-visible{ outline:4px solid #F59D23; outline-offset:-10px; }
     .ap-index{ grid-area:index; background:var(--paper); color:var(--black); }
     .ap-index svg{ margin-left:calc(8vw - clamp(20px,3vw,44px)); }
     .ap-index div{ margin-left:calc(8vw - clamp(20px,3vw,44px)); }
@@ -4131,7 +4137,7 @@
         <p>Scores how well a home or caf&eacute; looks after the people in it: light, quiet, privacy, flexibility and connection. In testing.</p>
       </div>
     </article>
-    <article class="ap-block ap-track">
+    <a class="ap-block ap-track" href="https://applications.jeame.space/">
       <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <circle cx="20" cy="30" r="20" fill="#fff"/>
           <rect x="62" y="21" width="138" height="18" fill="#fff"/>
@@ -4142,9 +4148,10 @@
       </svg>
       <div>
         <h3>Application Tracker</h3>
-        <p>Keeps design studios, contacts and open positions in one list. Private use.</p>
+        <p>Keeps design studios, contacts and open positions in one list. Private, with a sign-in.</p>
+        <span class="ap-open-link">Open</span>
       </div>
-    </article>
+    </a>
     <div class="ap-green" aria-hidden="true"></div>
     <div class="ap-orange" aria-hidden="true"></div>
   </div>
