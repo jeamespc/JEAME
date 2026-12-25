@@ -1878,6 +1878,7 @@
     .ap-block p{ margin:0; max-width:46ch; font-size:15px; line-height:1.5; }
     /* An app you can open is an <a>: the whole block is the link. */
     a.ap-block{ text-decoration:none; }
+    .ap-tag{ display:inline-block; margin-bottom:12px; padding:5px 10px; background:#F59D23; color:var(--black); font-weight:700; font-size:14px; line-height:1.2; }
     .ap-open-link{ display:inline-block; margin-top:16px; font-family:'Arial Black','Arial',sans-serif; font-weight:900; font-size:16px; border-bottom:4px solid currentColor; padding-bottom:3px; transition:padding-right .25s cubic-bezier(.2,.8,.2,1); }
     @media (hover:hover) and (pointer:fine){ a.ap-block:hover .ap-open-link{ padding-right:44px; } }
     a.ap-block:active .ap-open-link{ padding-right:44px; }
@@ -4124,7 +4125,7 @@
   </div>
   <div class="ap-grid">
     <div class="ap-title"><h2>Apps</h2></div>
-    <article class="ap-block ap-index">
+    <a class="ap-block ap-index" href="/index-try-7k4m/" rel="nofollow">
       <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <path fill="#F59D23" d="M102.74 2.04 A98 98 0 0 1 192.32 67.13 L158.41 79.20 A62 62 0 0 0 101.73 38.02 Z"/>
           <path fill="#283583" d="M194.01 72.33 A98 98 0 0 1 159.79 177.64 L137.83 149.12 A62 62 0 0 0 159.48 82.49 Z"/>
@@ -4133,10 +4134,12 @@
           <path fill="#14672F" d="M7.68 67.13 A98 98 0 0 1 97.26 2.04 L98.27 38.02 A62 62 0 0 0 41.59 79.20 Z"/>
       </svg>
       <div>
+        <span class="ap-tag">Test version</span>
         <h3>JEAME Index</h3>
-        <p>Scores how well a home or caf&eacute; looks after the people in it: light, quiet, privacy, flexibility and connection. In testing.</p>
+        <p>Scores how well a home or caf&eacute; looks after the people in it: light, quiet, privacy, flexibility and connection. Still being tested, so scores are only a first indication.</p>
+        <span class="ap-open-link">Open the test</span>
       </div>
-    </article>
+    </a>
     <a class="ap-block ap-track" href="https://applications.jeame.space/">
       <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <circle cx="20" cy="30" r="20" fill="#fff"/>
