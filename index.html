@@ -325,6 +325,20 @@
          further down the stylesheet, which would otherwise win over this rule
          and bring back the native pointer/hand cursor on hover. */
       *{ cursor:none !important; }
+      /* Browsers show the native arrow over their own default scrollbars,
+         whatever the page's cursor says, so it appeared on top of the dot.
+         A scrollbar styled here obeys cursor:none. Setting the standard
+         scrollbar-width/-color would switch this styling off again in
+         Chrome, hence the reset on the two boxes that use them. */
+      ::-webkit-scrollbar{ width:14px; height:14px; background:transparent; }
+      ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner{ background:transparent; }
+      ::-webkit-scrollbar-thumb{
+        background:#8f8f8b; background-clip:padding-box;
+        border:4px solid transparent; border-radius:7px; min-height:40px;
+      }
+      @supports selector(::-webkit-scrollbar){
+        .po-gallery.po-gallery, .ar-output.ar-output{ scrollbar-width:auto; scrollbar-color:auto; }
+      }
       #jeame-cursor{
         position:fixed;
         top:0; left:0;
@@ -3756,6 +3770,10 @@
       lastY = e.clientY;
       if(contrastRafId == null) contrastRafId = requestAnimationFrame(updateContrast);
     }, {passive:true});
+
+    // Dragging a link or picture hands the pointer to the system, which
+    // brings the native cursor back beside the dot. Nothing here uses it.
+    document.addEventListener('dragstart', function(e){ e.preventDefault(); });
 
     var activeTarget = null;
     document.addEventListener('mouseover', function(e){

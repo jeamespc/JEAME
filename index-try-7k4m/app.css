@@ -450,6 +450,10 @@ label.tool{ color:var(--ink); }
 .home.first .h1{ font-size:clamp(24px, 7.4vw, 32px); margin:8px 0 12px; }
 .home.first .lead{ margin:0 auto; max-width:300px; color:var(--muted); }
 .home.first .foot{ margin-top:8px; }
+/* with saved spaces: a little shorter, so the list shows at the bottom edge */
+.home.first.has{ gap:16px; min-height:calc(100dvh - var(--top) - var(--safe-b) - 168px); }
+.home.yours{ margin-top:16px; }
+.home.yours .h1{ font-size:20px; margin:0 0 12px; }
 .btn.text{ background:none; border-color:transparent; box-shadow:none; }
 .ring{ position:relative; width:min(288px, 80vw, 40dvh); aspect-ratio:1; margin:0 auto; }
 .ring > svg{ display:block; width:100%; height:100%; }

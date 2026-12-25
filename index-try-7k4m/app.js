@@ -347,13 +347,11 @@
     setTop(`${brandHtml}<div class="grow"></div><button class="iconbtn" type="button" data-act="about" aria-label="Settings">${IC.gear}</button>`);
     const add = `<button class="btn primary block" type="button" data-act="new">${IC.plus}Score a space</button>`;
     const foot = `<p class="foot">${IC.lock}<span>Stays on this phone · beta</span>${legalLinks(['privacy', 'terms'])}</p>`;
-    // first visit: the question, the ring, one button. After that: your spaces.
-    $('#main').innerHTML = list.length
-      ? `<div class="flow home"><h1 class="h1">Your spaces</h1>${list.map(spaceCard).join('')}<div class="gap">${add}</div>${foot}</div>`
-      : `<div class="flow home first"><div><h1 class="h1">How well does your space look after you?</h1>
+    // Always the question, the ring with Jeame and one button. Saved spaces follow below it.
+    $('#main').innerHTML = `<div class="flow home first${list.length ? ' has' : ''}"><div><h1 class="h1">How well does your space look after you?</h1>
           <p class="lead">Light, quiet, privacy, flexibility and connection, in one score.</p></div>
           ${pillarRing()}
-          <div>${add}<button class="btn text block" type="button" data-act="example">See an example</button>${foot}</div></div>`;
+          <div>${add}<button class="btn text block" type="button" data-act="example">See an example</button>${list.length ? '' : foot}</div></div>${list.length ? `<section class="flow home yours" aria-labelledby="yoursH"><h2 class="h1" id="yoursH">Your spaces</h2>${list.map(spaceCard).join('')}${foot}</section>` : ''}`;
     setBottom('');
     { const c = $('#gCv'); if (c) { const g = GD.stand(c, { act: 'idle', at: 0.47 }); setTimeout(() => g.act('wave'), 1300); setTimeout(() => g.act('idle'), 5200); } }
   }
@@ -2173,6 +2171,9 @@
         go('#/s/' + s.id + '/' + stepsOf(s)[0].id); break;
       }
       case 'example': {
+        // the button is always on the main screen: open the example already in the list, unless its answers were changed
+        const we = E.workedExample(), old = spaces.find(x => x.name === 'Worked example' && JSON.stringify(x.answers) === JSON.stringify(we.answers) && score(x).total === E.score(we).total);
+        if (old) { go('#/s/' + old.id + '/result'); break; }
         const s = Object.assign(makeSpace('home'), E.workedExample());
         s.name = 'Worked example'; s.area = 'Milan'; s.code = newCode('home'); s.meta = {}; s.windows = s.windows.map(w => ({ w: String(w.w), h: String(w.h), s: String(w.s) }));
         spaces.push(s); persist(); go('#/s/' + s.id + '/result'); break;
